@@ -1,0 +1,70 @@
+bin/
+obj/
+/packages/
+riderModule.iml
+/_ReSharper.Caches/
+# Build Ergebnisse
+[Dd]ebug/
+[Rr]elease/
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio spezifische Dateien
+.vscode/
+*.user
+*.suo
+*.sln.ide
+
+# Rider spezifische Dateien
+.idea/
+
+# NuGet Packages
+**/packages/*
+!.nuget/packages/  # Behalte das NuGet-Paketverzeichnis
+
+# Visual Studio Code spezifische Dateien
+.vscode/
+
+# User spezifische Dateien
+*.userprefs
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# Anwendungsdaten
+*.db
+*.mdb
+
+# Build-Projekte
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Visual Studio 2019 / 2022
+.vs/
+.vscode/
+
+# Test-Ordner
+TestResults/
+*.trx
+*.coverage
+
+# ASP.NET spezifische Dateien
+App_Data/
+*.db
+
+# Sonstige
+*.swp
+*.swo
+*~ 
+
+# Weitere
+*.cache
+*.pdb
+*.mdb
+*.obj
+*.exe
+*.dll
+*.json
