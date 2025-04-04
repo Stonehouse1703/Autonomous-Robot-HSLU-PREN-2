@@ -5,7 +5,7 @@ namespace Hindernis
 {
     internal static class PwmHelper
     {
-        public static void SetServoAngle(int gpio, int angle)
+        public static void SetServoAngle(int gpio, int angle) // PwmHelper.SetServoAngle(12, 180);  Servo auf 180 Grad
         {
             angle = Math.Clamp(angle, 0, 180);
 
