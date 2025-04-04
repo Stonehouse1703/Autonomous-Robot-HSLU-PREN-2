@@ -1,0 +1,48 @@
+﻿using System;
+using System.Diagnostics;
+
+namespace Hindernis
+{
+    internal static class PwmHelper
+    {
+        public static void SetServoAngle(int gpio, int angle)
+        {
+            angle = Math.Clamp(angle, 0, 180);
+
+            int frequency = 50; // 50 Hz für Servo
+            int minPulse = 500; // 0.5 ms
+            int maxPulse = 2500; // 2.5 ms
+
+            // Umrechnen von Winkel in Pulsbreite (µs)
+            int pulseWidth = minPulse + (angle * (maxPulse - minPulse) / 180);
+
+            // In pigpio-Einheit: DutyCycle = pulseWidth * 1000000 / 20000 (Periode 20ms)
+            int dutyCycle = pulseWidth * 1000000 / 20000;
+
+            string command = $"pigs hp {gpio} {frequency} {dutyCycle}";
+            RunCommand(command);
+        }
+
+        public static void StopServo(int gpio)
+        {
+            RunCommand($"pigs hp {gpio} 0 0");
+        }
+
+        private static void RunCommand(string cmd)
+        {
+            var process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = "/bin/bash",
+                    Arguments = $"-c \"{cmd}\"",
+                    RedirectStandardOutput = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                }
+            };
+            process.Start();
+            process.WaitForExit();
+        }
+    }
+}
