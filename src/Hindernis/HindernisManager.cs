@@ -27,18 +27,16 @@ namespace Hindernis
             Console.WriteLine("Hindernisbewältigung gestartet...");
             Thread.Sleep(1000);
             //heben.HebeBisOben();
-            while (true)
-            {
-                stepperMotor.Vorwärts(100000, 1);
-            }
+           
+            stepperMotor.Vorwärts(400, 1);
             Thread.Sleep(1000);
             hubmagnet.Rückstellen();
             heben.SenkenBisUnten();
-           hubmagnet.Ausstossen();
+            hubmagnet.Ausstossen();
             Thread.Sleep(1000);
 
-           heben.HebeBisOben();
-           stepperMotor.Drehen(180,2); //Jeweisl Winkel
+            heben.HebeBisOben();
+            stepperMotor.Drehen(180,2); //Jeweisl Winkel
             Thread.Sleep(1000);
             stepperMotor.Rückwärts(200,2);
             heben.SenkenBisUnten();
