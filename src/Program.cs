@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using Detection_Yolo;
+using PREN_Roboter.Graph;
 using PREN_Roboter.Util;
 
 
@@ -9,6 +10,7 @@ public static class Program
 {
     public static async Task Main(string[] args)
     {
+        /*
         var configuration = new AppSettings();
         
         Console.WriteLine($"Some path in settings {configuration.YoloModelPath()}");
@@ -22,6 +24,14 @@ public static class Program
         Console.WriteLine($"Ergebnis der Analyse: {result}");
         stopwatch.Stop();
         Console.WriteLine($"Dauer der Analyse: {stopwatch.Elapsed.TotalSeconds} Sekunden");
+        */
         
+        var algo = new PREN_Roboter.Graph.Algo();
+
+        
+        int ziel = 7; 
+        List<int> pfad = algo.SearchGoal(ziel);
+
+        Console.WriteLine("Pfad zum Ziel " + ziel + ": " + string.Join(" -> ", pfad));
     }
 }
