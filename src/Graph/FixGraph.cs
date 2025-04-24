@@ -50,9 +50,9 @@ public class FixGraph
         SetConnection(1, 5, ConnectionType.Line, 0);
 
         // Knoten 2
-        SetConnection(2, 0, ConnectionType.Line, -146);
-        SetConnection(2, 1, ConnectionType.Line, -93.7);
-        SetConnection(2, 4, ConnectionType.Line, -30.5);
+        SetConnection(2, 0, ConnectionType.Line, 214);
+        SetConnection(2, 1, ConnectionType.Line, 267);
+        SetConnection(2, 4, ConnectionType.Line, 330);
         SetConnection(2, 7, ConnectionType.Line, 28);
         SetConnection(2, 3, ConnectionType.Line, 97);
 
