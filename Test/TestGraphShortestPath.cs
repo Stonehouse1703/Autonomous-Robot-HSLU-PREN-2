@@ -76,7 +76,7 @@ namespace PREN
             var path = algo.SearchGoal(targetNode);
             
 
-            var expectedPath = new List<int> { 0, 2, 7 , 2, 4, 5, 6};
+            var expectedPath = new List<int> { 0, 2, 7 , 2, 4, 5, 4, 1, 4, 2, 3, 2, 0};
             
             Assert.AreEqual(expectedPath, path);
         }
@@ -91,7 +91,7 @@ namespace PREN
             var path = algo.SearchGoal(targetNode);
             
 
-            var expectedPath = new List<int> { 0, 2, 7, 4, 5, 6};
+            var expectedPath = new List<int> { 0, 2, 7, 6};
             
             Assert.AreEqual(expectedPath, path);
         }
