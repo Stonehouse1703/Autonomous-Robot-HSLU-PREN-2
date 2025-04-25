@@ -6,7 +6,9 @@ using System.Threading.Tasks;
 
 using System.Device.Gpio;
 
-namespace Hindernis
+using Init_Gpio;
+
+namespace Linienverfolgung
 {
     internal class StepperMotor
     {

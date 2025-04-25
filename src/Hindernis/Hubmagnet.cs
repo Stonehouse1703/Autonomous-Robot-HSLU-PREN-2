@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-
+using Init_Gpio;
 using System.Device.Gpio;
 
-namespace Hindernis
+namespace Linienverfolgung
 {
     internal class Hubmagnet
     {

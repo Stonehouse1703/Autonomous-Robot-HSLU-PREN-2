@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Device.Gpio;
 
-namespace Hindernis
+namespace Init_Gpio
 {
     public class InitGPIO
     {

@@ -6,8 +6,9 @@ using System.Threading.Tasks;
 
 using System.Device.Gpio;
 using System.Diagnostics;
+using Init_Gpio;
 
-namespace Hindernis
+namespace Linienverfolgung
 {
     internal class Heben
     {

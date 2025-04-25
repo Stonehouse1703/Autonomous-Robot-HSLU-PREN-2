@@ -4,8 +4,9 @@ using System.Device.Gpio;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Init_Gpio;
 
-namespace Hindernis
+namespace Linienverfolgung
 {
     internal class HindernisManager
     {
