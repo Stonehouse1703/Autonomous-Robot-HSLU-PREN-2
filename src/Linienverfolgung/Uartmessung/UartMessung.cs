@@ -2,7 +2,7 @@
 using System.Reflection.PortableExecutable;
 
 
-namespace Hindernissystem
+namespace Linienverfolgung
 
 {
     internal class UartMessung

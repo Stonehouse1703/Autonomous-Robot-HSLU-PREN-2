@@ -6,9 +6,9 @@ using System.Text;
 using System.Threading.Tasks;
 
 using System;
-using Hindernis;
 
-namespace HindernisSystem
+
+namespace Linienverfolgung
 {
     internal static class HindernisDetector
     {
