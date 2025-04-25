@@ -29,7 +29,7 @@ namespace Linienverfolgung
             Thread.Sleep(1000);
             //heben.HebeBisOben();
            
-            stepperMotor.Vorwärts(400, 1);
+            stepperMotor.Vorwärts(400, 1,1);
             Thread.Sleep(1000);
             hubmagnet.Rückstellen();
             heben.SenkenBisUnten();
@@ -37,18 +37,18 @@ namespace Linienverfolgung
             Thread.Sleep(1000);
 
             heben.HebeBisOben();
-            stepperMotor.Drehen(180,2); //Jeweisl Winkel
+            stepperMotor.Drehen(180,2,1); //Jeweisl Winkel
             Thread.Sleep(1000);
-            stepperMotor.Rückwärts(200,2);
+            stepperMotor.Rückwärts(200,2,1);
             heben.SenkenBisUnten();
             hubmagnet.Rückstellen();
             Thread.Sleep(1000);
 
            heben.HebeBisOben();
            hubmagnet.Ausstossen();
-           stepperMotor.Rückwärts(250,2); //Parameter fertig
+           stepperMotor.Rückwärts(250,2,1); //Parameter fertig
             Thread.Sleep(1000);
-            stepperMotor.Drehen(180,2);  //Jeweils WInkel
+            stepperMotor.Drehen(180,2,1);  //Jeweils WInkel
             heben.SenkenBisUnten();
             Console.WriteLine("Hindernisbewältigung abgeschlossen.");
         }

@@ -15,29 +15,29 @@ namespace Linienverfolgung
 
         private readonly GpioController gpio = InitGPIO.gpio;
 
-      
 
-        public void Vorwärts(int steps, int resolution)
+
+        public void Vorwärts(int steps, int resolution, int top_speed)
         {
             steps = setSteps(steps, resolution);
             Console.WriteLine("Fahre vorwärts...");
             gpio.Write(InitGPIO.DIR_L, PinValue.Low);
             gpio.Write(InitGPIO.DIR_R, PinValue.High);
-            FühreSchritteAus(steps);
+            FühreSchritteAus(steps, top_speed);
             setSteps(0, 1);
         }
 
-        public void Rückwärts(int steps,int resolution)
+        public void Rückwärts(int steps, int resolution, int top_speed)
         {
             steps = setSteps(steps, resolution);
             Console.WriteLine("Fahre rückwärts...");
             gpio.Write(InitGPIO.DIR_L, PinValue.High);
             gpio.Write(InitGPIO.DIR_R, PinValue.Low);
-            FühreSchritteAus(steps);
+            FühreSchritteAus(steps, top_speed);
             setSteps(0, 1);
         }
 
-        public void Drehen(int winkel,int resolution)
+        public void Drehen(int winkel, int resolution, int top_speed)
         {
 
             int steps = (int)(((double)winkel / 360) * ((20.9 * 200) / 5));
@@ -46,54 +46,78 @@ namespace Linienverfolgung
             Console.WriteLine($"Drehe um ");
             gpio.Write(InitGPIO.DIR_L, PinValue.High);
             gpio.Write(InitGPIO.DIR_R, PinValue.High);
-            FühreSchritteAus(steps);
+            FühreSchritteAus(steps, top_speed);
             setSteps(0, 1);
         }
 
-        
-
-
-        private void FühreSchritteAus(int steps)
+        private void FühreSchritteAus(int steps, int top_speed)
         {
-            
-           while(true) //for (int i = 0; i < steps; i++)
+
+            int prov_speed = top_speed * 20;
+
+
+            for (int i = 0; i < steps; i++)
             {
-                gpio.Write(InitGPIO.Step_L, PinValue.High);
-                gpio.Write(InitGPIO.Step_R, PinValue.High);
-                Thread.SpinWait(21000);
-                gpio.Write(InitGPIO.Step_L, PinValue.Low);
-                gpio.Write(InitGPIO.Step_R, PinValue.Low);
-                Thread.SpinWait(21000);
+                if (prov_speed > top_speed)
+                {   //Currently linear ramp, e-function might be more useful
+                    gpio.Write(InitGPIO.Step_L, PinValue.High);
+                    gpio.Write(InitGPIO.Step_R, PinValue.High);
+                    Thread.Sleep(prov_speed);
+
+                    gpio.Write(InitGPIO.Step_L, PinValue.Low);
+                    gpio.Write(InitGPIO.Step_R, PinValue.Low);
+                    Thread.Sleep(prov_speed);
+                    prov_speed -= top_speed;
+
+                }
+                else
+                {
+                    gpio.Write(InitGPIO.Step_L, PinValue.High);
+                    gpio.Write(InitGPIO.Step_R, PinValue.High);
+                    Thread.Sleep(top_speed);
+
+                    gpio.Write(InitGPIO.Step_L, PinValue.Low);
+                    gpio.Write(InitGPIO.Step_R, PinValue.Low);
+                    Thread.Sleep(top_speed);
+                }
             }
         }
 
+
+
         private int setSteps(int steps, int Auflösung)
         {
-            if (Auflösung == 1) {
+            if (Auflösung == 1)
+            {
                 gpio.Write(InitGPIO.MS1, PinValue.Low);
                 gpio.Write(InitGPIO.MS2, PinValue.Low);
                 return (steps);
             }
-            else if (Auflösung == 2) {
+            else if (Auflösung == 2)
+            {
                 gpio.Write(InitGPIO.MS1, PinValue.High);
                 gpio.Write(InitGPIO.MS2, PinValue.Low);
                 return (steps * 2);
             }
-            else if (Auflösung == 4) {
+            else if (Auflösung == 4)
+            {
                 gpio.Write(InitGPIO.MS1, PinValue.Low);
                 gpio.Write(InitGPIO.MS2, PinValue.High);
                 return (steps * 4);
             }
-            else if (Auflösung == 8) {
+            else if (Auflösung == 8)
+            {
                 gpio.Write(InitGPIO.MS1, PinValue.High);
                 gpio.Write(InitGPIO.MS2, PinValue.High);
                 return (steps * 8);
             }
-            else {
+            else
+            {
                 gpio.Write(InitGPIO.MS1, PinValue.Low);
                 gpio.Write(InitGPIO.MS2, PinValue.Low);
                 Console.WriteLine("Error micro Step incorrect");
-                return (0); }
+                return (0);
+            }
         }
 
     }
