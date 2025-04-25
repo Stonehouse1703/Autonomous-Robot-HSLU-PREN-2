@@ -1,0 +1,7 @@
+Fragen:
+- Könnte das Fahren von Punkt zu Punkt komplett autonom gehen?
+- Wer Programmiert was?
+
+Schnittstellen für Algo:
+- Brauche jeweils der Winkel von den Linien von allen.
+- Wie viel jeweils gefahren von Servo Motoren -> am schluss muss die Kamera runter. 
