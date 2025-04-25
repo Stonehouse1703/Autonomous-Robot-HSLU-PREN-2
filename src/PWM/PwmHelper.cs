@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Diagnostics;
-
-namespace Hindernis
+//use  PwmHelper.SetServoAngle(12, 180); to set Servo 180 Grad
+namespace PWM_Kamera
 {
     internal static class PwmHelper
     {
-        public static void SetServoAngle(int gpio, int angle) // PwmHelper.SetServoAngle(12, 180);  Servo auf 180 Grad
+        public static void SetServoAngle(int gpio, int angle) 
         {
             angle = Math.Clamp(angle, 0, 180);
 
