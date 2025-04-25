@@ -95,5 +95,57 @@ namespace PREN
             
             Assert.AreEqual(expectedPath, path);
         }
+        
+        [Test]
+        public void TestPylonAndBarrierr()
+        {
+            int targetNode = 6;
+            
+            Algo algo = new Algo();
+            algo.UpdateConnection(0, 1, ConnectionType.PylonAndBarrier);
+            algo.UpdateConnection(0, 2, ConnectionType.PylonAndBarrier);
+            algo.UpdateConnection(0, 3, ConnectionType.PylonAndBarrier);
+            var path = algo.SearchGoal(targetNode);
+            
+
+            var expectedPath = new List<int> { 0};
+            
+            Assert.AreEqual(expectedPath, path);
+        }
+        
+        [Test]
+        public void TestDeadEndAndBlockade()
+        {
+            int targetNode = 6;
+            
+            Algo algo = new Algo();
+            algo.UpdateConnection(0, 1, ConnectionType.PylonAndBarrier);
+            algo.UpdateConnection(0, 2, ConnectionType.PylonAndBarrier);
+            algo.UpdateConnection(3, 2, ConnectionType.PylonAndBarrier);
+            algo.UpdateConnection(3, 7, ConnectionType.PylonAndBarrier);
+            var path = algo.SearchGoal(targetNode);
+            
+
+            var expectedPath = new List<int> { 0, 3, 0};
+            
+            Assert.AreEqual(expectedPath, path);
+        }
+        
+        [Test]
+        public void TestTakeBarrier()
+        {
+            int targetNode = 6;
+            
+            Algo algo = new Algo();
+            algo.UpdateConnection(0, 1, ConnectionType.PylonAndBarrier);
+            algo.UpdateConnection(0, 2, ConnectionType.PylonAndBarrier);
+            algo.UpdateConnection(0, 3, ConnectionType.Barrier);
+            var path = algo.SearchGoal(targetNode);
+            
+
+            var expectedPath = new List<int> { 0, 3 , 7, 6};
+            
+            Assert.AreEqual(expectedPath, path);
+        }
     }
 }
