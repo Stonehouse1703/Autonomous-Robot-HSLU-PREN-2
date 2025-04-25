@@ -1,7 +1,41 @@
-Fragen:
-- Könnte das Fahren von Punkt zu Punkt komplett autonom gehen?
-- Wer Programmiert was?
+Setup:
+ABC -> Wegrichtung
 
-Schnittstellen für Algo:
-- Brauche jeweils der Winkel von den Linien von allen.
-- Wie viel jeweils gefahren von Servo Motoren -> am schluss muss die Kamera runter. 
+Dann zum ersten Punkt fahren: -> Los fahren
+
+Pünkt V1:
+Routfahren -> 
+Kamera runterschwenken 
+Foto machen
+Kamera hochschwenken 
+füre fahre 
+Anzahl an links oder rechts wie viel Linien rechnen.
+Foto mache
+
+Punkte V2: 
+Geht punkt zu punkt.
+Gibt winkel zurück + signal fürs Bild machen!
+Dann gib ich signal, weiter!
+bis 360°. Dann gib ich winkel an und dann los.
+
+Punkt zurück:
+- Ich gibe Winkel an und dann ausrichten und fährt automatisch los.
+
+
+
+Weg Fahren: 
+
+ich gebe los an und barriere 
+
+-> 
+
+Wenn dann Objekt erkannt signal für Backupfoto!
+
+-> 
+
+Kamera runterfahren, Foto machen 
+
+-> 
+
+Signal weiter oder retour!
+
