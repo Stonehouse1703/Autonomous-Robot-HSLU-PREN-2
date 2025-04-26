@@ -6,7 +6,7 @@ using PREN_Roboter.Graph;
 namespace PREN
 {
     public class TestGraphShortestPath
-    {
+    {/*
         [Test]
         public void TestPathToNode5()
         { 
@@ -146,6 +146,6 @@ namespace PREN
             var expectedPath = new List<int> { 0, 3 , 7, 6};
             
             Assert.AreEqual(expectedPath, path);
-        }
+        }*/
     }
 }

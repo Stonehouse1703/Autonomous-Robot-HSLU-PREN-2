@@ -36,7 +36,7 @@ namespace Init_Gpio
         public const int Step_R = 20;
         public const int Reset_stepper = 21;
 
-        public static void Initialize()
+        public void Initialize()
         {
         
            

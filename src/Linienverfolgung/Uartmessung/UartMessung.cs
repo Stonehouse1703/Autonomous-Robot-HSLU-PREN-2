@@ -105,8 +105,8 @@ namespace Linienverfolgung
                             }
                             if (bufferFull && distance < 40)
                             {
-                                //Hier Event feuern
-                                HindernisSystem.HindernisDetector.FireObstacleEvent("Alarm: Hindernis erkannt!");
+                                //ToDo: Hier Event feuern
+                                //HindernisSystem.HindernisDetector.FireObstacleEvent("Alarm: Hindernis erkannt!");
                             }
                         }
                        

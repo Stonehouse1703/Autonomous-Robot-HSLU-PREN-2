@@ -1,5 +1,9 @@
-﻿using System.Diagnostics;
+﻿using System.Device.Gpio;
+using System.Diagnostics;
+using System.Net;
+using System.Runtime.CompilerServices;
 using Detection_Yolo;
+using Init_Gpio;
 using PREN_Roboter.Graph;
 using PREN_Roboter.Util;
 
@@ -10,36 +14,37 @@ public static class Program
 {
     public static async Task Main(string[] args)
     {
-        /*
-        var configuration = new AppSettings();
+        EnumDirection direction;
+        EnumEndPoint endPoint;
         
-        Console.WriteLine($"Some path in settings {configuration.YoloModelPath()}");
-        Console.WriteLine($"Always put to absolute {Path.GetFullPath(configuration.YoloModelPath())}");
-        
-        // Bilderkennung        
-        Stopwatch stopwatch = new Stopwatch();
-        stopwatch.Start();
+        Button button = new Button();
+        InitGPIO inititGPIO = new InitGPIO();
         Yolo yolo = new Yolo();
-        DetectionResult result = await yolo.AnalyzeLiveImage();
-        Console.WriteLine($"Ergebnis der Analyse: {result}");
-        stopwatch.Stop();
-        Console.WriteLine($"Dauer der Analyse: {stopwatch.Elapsed.TotalSeconds} Sekunden");
+        Light light = new Light();
+        
+        /*
+        #region Initialization
+            inititGPIO.Initialize();
+            
+            DetectionResult result = await yolo.AnalyzeLiveImage();
+            Console.WriteLine($"Ergebnis der Analyse: {result}");
+        # endregion Initialization
+
+        #region Buttons
+            direction = button.Direction();
+            light.LightForSecond(1);
+            endPoint = button.EndPoint();
+            light.LightForSecond(1);
+        #endregion Buttons
         */
+        //ToDo: DriveToNextPoint()
         
-        var algo = new Algo();
+        #region Algorithm
+            Algo algo = new Algo(EnumDirection.left, EnumEndPoint.a);
+            algo.pointAnalyser();
+        #endregion Algorithm
 
-        int ziel = 6;
-        List<int> pfad = algo.SearchGoal(ziel);
-
-        Console.WriteLine("Pfad zum Ziel " + ziel + ": " + string.Join(" -> ", pfad));
-
-        var trigMatches = algo.FindProbablySameObservedPointsTrigonometric(pfad, positionTolerance: 10);
-
-        Console.WriteLine("Vermutlich doppelt erkannte Punkte:");
-        foreach (var match in trigMatches)
-        {
-            Console.WriteLine($"  -> Punkt {match.Item2} und Punkt {match.Item1} sehen vermutlich denselben Punkt {match.Item3}");
-        }
-        
     }
+    
+    
 }

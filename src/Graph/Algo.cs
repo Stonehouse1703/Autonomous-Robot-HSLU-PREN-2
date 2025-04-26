@@ -1,10 +1,64 @@
+using System.Drawing;
+using Detection_Yolo;
+
 namespace PREN_Roboter.Graph
 {
     public class Algo
     {
-        private FixGraph graph = new FixGraph(8);
-        private List<Graph> triedConnections = new List<Graph>();
+        private EnumDirection direction;
+        private EnumEndPoint endPoint;
+        private int currentNode;
+        private int Degree;
+        private Point point = new Point();
+        private Yolo yolo = new Yolo();
+        
+        private List<List<Graph>> connections = new List<List<Graph>>();
 
+        public Algo(EnumDirection direction, EnumEndPoint endPoint)
+        {
+            this.direction =  direction;  
+            this.endPoint = endPoint;
+            this.currentNode = 0;
+            this.Degree = 0;
+        }
+
+        public void start()
+        {
+            
+        }
+
+        public void pointAnalyser()
+        {
+            //ToDo: Noch löschen, dient aktuell nur als Testzwecken
+            point.setTestLines(true, true, true); // Hier kannst du true/false einstellen!
+
+            point.start();
+
+            while (!point.isFinished())
+            {
+                point.rotate();
+
+                if (point.lineDetected())
+                {
+                    int detectedDegree = point.getDegree();
+                    
+                    // TODO: Noch löschen, dient aktuell nur als Testzwecken
+                    Console.WriteLine($"[Algo] Linie entdeckt bei {detectedDegree}°, erstelle Graph...");
+                    Task<DetectionResult> objectKind = yolo.AnalyzeLiveImage();
+                    Graph graphElement = new Graph(1,detectedDegree, objectKind);
+                    point.continueRotation();
+                }
+
+                // TODO: Noch löschen, dient aktuell nur als Testzwecken
+                System.Threading.Thread.Sleep(100); // Simulation der Rotation (100ms)
+            }
+
+            Console.WriteLine("[Algo] Punktanalyse abgeschlossen!");
+        }
+        
+        
+        // Alt
+        /*
         public List<int> SearchGoal(int targetNode)
         {
             int currentNode = 0;
@@ -155,6 +209,6 @@ namespace PREN_Roboter.Graph
             // Das ist relative Position zum Startpunkt fromNode (wir setzen den Ursprung auf 0,0, weil wir nur Distanzen vergleichen)
             return Tuple.Create(x, y);
         }
-
+        */
     }
 }
