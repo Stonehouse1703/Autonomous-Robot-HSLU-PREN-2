@@ -26,7 +26,7 @@ public static class Program
         #region Initialization
             inititGPIO.Initialize();
             
-            DetectionResult result = await yolo.AnalyzeLiveImage();
+            EnumLine result = await yolo.AnalyzeLiveImage();
             Console.WriteLine($"Ergebnis der Analyse: {result}");
         # endregion Initialization
 
@@ -41,7 +41,9 @@ public static class Program
         
         #region Algorithm
             Algo algo = new Algo(EnumDirection.left, EnumEndPoint.a);
-            algo.pointAnalyser();
+            algo.start();
+            Console.WriteLine(algo.ToString());
+
         #endregion Algorithm
 
     }

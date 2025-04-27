@@ -11,20 +11,13 @@ public enum EnumEndPoint
 {
     a,
     b,
-    c
+    c,
+    empty
 }
 
-public enum enumKind
+public enum EnumLine
 {
-    line,
-    barrier,
-    pylon,
-    barrierAndPylon,
-    unknown
-}
-
-public enum DetectionResult
-{
+    Node,
     EmptyLine,
     Barrier,
     Pylon,

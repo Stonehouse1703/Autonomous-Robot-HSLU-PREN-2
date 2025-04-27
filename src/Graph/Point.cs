@@ -1,7 +1,3 @@
-namespace PREN_Roboter.Graph;
-
-// ToDO: Dient aktuell einfach zur Zweckgründen ob es Funktioniert -> Theoretisch sollte dies gehen. Muss jedoch noch angepasst und getestet werden -> Mit GPT erstellt
-
 public class Point
 {
     private int degree = 0;
@@ -10,77 +6,58 @@ public class Point
     private bool finished = false;
     private int totalRotation = 0;
 
-    private bool testLineAt90 = true;
-    private bool testLineAt180 = true;
-    private bool testLineAt270 = true;
+    // 5 Winkel (können null sein)
+    private int?[] lineAngles = new int?[5]; 
+    private const int AngleTolerance = 3;
 
-    public void start()
+    public Point()
     {
         degree = 0;
         totalRotation = 0;
         finished = false;
     }
 
+    // Setze bis zu 5 Winkel (null = keine Linie an dieser Position)
+    public void SetLineAngles(int? angle1, int? angle2, int? angle3, int? angle4, int? angle5)
+    {
+        lineAngles[0] = angle1;
+        lineAngles[1] = angle2;
+        lineAngles[2] = angle3;
+        lineAngles[3] = angle4;
+        lineAngles[4] = angle5;
+    }
+
     public void rotate()
     {
         if (finished || isPaused) return;
 
-        rotateRobot(rotationStep);
-
         degree = (degree + rotationStep) % 360;
         totalRotation += rotationStep;
 
-        if (isOnLine())
+        if (IsOnLine())
         {
-            isPaused = true; // Roboter pausiert für die Analyse
+            isPaused = true;
+            Console.WriteLine($"Linie bei {degree}° erkannt!");
         }
 
-        if (totalRotation >= 360)
+        if (totalRotation >= 360) finished = true;
+    }
+
+    private bool IsOnLine()
+    {
+        foreach (var angle in lineAngles)
         {
-            finished = true; // 360° Umdrehung abgeschlossen
+            if (angle.HasValue && Math.Abs(degree - angle.Value) <= AngleTolerance)
+            {
+                return true;
+            }
         }
-    }
-
-    public bool isFinished()
-    {
-        return finished;
-    }
-
-    public void continueRotation()
-    {
-        isPaused = false;
-    }
-
-    public int getDegree()
-    {
-        return degree;
-    }
-
-    public bool lineDetected()
-    {
-        return isPaused; // Falls gestoppt, wurde eine Linie erkannt
-    }
-
-    private void rotateRobot(int degrees)
-    {
-        //Console.WriteLine($"[Point] Drehe um {degrees}° -> aktueller Winkel: {degree}°");
-    }
-
-    private bool isOnLine()
-    {
-        // Test-Linien bei 90°, 180°, 270°
-        if (testLineAt90 && Math.Abs(degree - 90) <= 3) return true;
-        if (testLineAt180 && Math.Abs(degree - 180) <= 3) return true;
-        if (testLineAt270 && Math.Abs(degree - 270) <= 3) return true;
-
         return false;
     }
 
-    // Methoden, um die Testlinien an- oder auszuschalten
-    public void setTestLines(bool line90, bool line180, bool line270)
-    {
-        testLineAt90 = line90;
-        testLineAt180 = line180;
-        testLineAt270 = line270;
-    }
+    // Rest bleibt unverändert
+    public void continueRotation() => isPaused = false;
+    public bool isFinished() => finished;
+    public int getDegree() => degree;
+    public bool lineDetected() => isPaused;
 }

@@ -2,7 +2,6 @@
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using PREN_Roboter.Graph;
@@ -11,9 +10,10 @@ namespace Detection_Yolo
 {
     public class Yolo
     {
+        private float? currentDistance; // int? weil "null" erlaubt sein soll
         private readonly HttpClient client = new HttpClient();
 
-        public async Task<DetectionResult> AnalyzeLiveImage()
+        public async Task<EnumLine> AnalyzeLiveImage()
         {
             try
             {
@@ -24,19 +24,20 @@ namespace Detection_Yolo
                 {
                     var json = JObject.Parse(jsonOutput);
 
-                    // Überprüfen, ob der JSON-Inhalt das erwartete Format hat
                     var data = json["data"];
                     if (data == null)
                     {
                         Console.WriteLine("Keine gültigen Daten im JSON erhalten.");
-                        return DetectionResult.Unknown;
+                        currentDistance = null;
+                        return EnumLine.Unknown;
                     }
 
                     var objects = data["objects"];
                     if (objects == null || !objects.HasValues)
                     {
                         Console.WriteLine("Keine Objekte erkannt.");
-                        return DetectionResult.Unknown;
+                        currentDistance = null;
+                        return EnumLine.Unknown;
                     }
 
                     var detectedObjects = objects
@@ -47,87 +48,90 @@ namespace Detection_Yolo
                             Y1 = float.TryParse(obj["y1"]?.ToString(), out var y1) ? y1 : 0,
                             X2 = float.TryParse(obj["x2"]?.ToString(), out var x2) ? x2 : 0,
                             Y2 = float.TryParse(obj["y2"]?.ToString(), out var y2) ? y2 : 0,
-                            Confidence = float.TryParse(obj["confidence"]?.ToString(), out var confidence) ? confidence : 0
+                            Confidence = float.TryParse(obj["confidence"]?.ToString(), out var confidence) ? confidence : 0,
+                            Distance = int.TryParse(obj["distance"]?.ToString(), out var distance) ? distance : (int?)null
                         })
                         .ToList();
 
-                    // Finde alle Linien
                     var lines = detectedObjects.Where(o => o.Label == "Line").OrderBy(o => o.Y2).ToList();
                     if (!lines.Any())
                     {
                         Console.WriteLine("Keine Linien erkannt.");
-                        return DetectionResult.Unknown;
+                        currentDistance = null;
+                        return EnumLine.Unknown;
                     }
 
-                    // Wähle die unterste Linie
                     var bottomLine = lines.Last();
                     float middleX = (bottomLine.X1 + bottomLine.X2) / 2;
 
-                    // Setze eine Toleranz von ±10% der Bildbreite
                     float tolerance = 800 * 0.1f;
 
-                    // Filtere Objekte, die in der Toleranzzone liegen (±10% von der Bildmitte)
                     var filteredObjects = detectedObjects
                         .Where(o => (o.X1 + o.X2) / 2 >= (middleX - tolerance) && (o.X1 + o.X2) / 2 <= (middleX + tolerance))
-                        .OrderByDescending(o => o.Y2)  // Von unten nach oben sortieren
+                        .OrderByDescending(o => o.Y2)
                         .ToList();
 
                     bool foundPylon = false;
                     bool foundNode = false;
-                    bool foundBarrier = true;
-                    DetectionResult result = DetectionResult.Unknown;
+                    bool foundBarrier = false;
+                    EnumLine result = EnumLine.Unknown;
 
                     foreach (var obj in filteredObjects)
                     {
-                        // Stoppe die Analyse, wenn ein Node gefunden wird
                         if (obj.Label == "Node")
                         {
                             foundNode = true;
+                            currentDistance = obj.Distance ?? null; // distance setzen wenn vorhanden
+                            result = EnumLine.Node;
                             break;
                         }
 
-                        // Wenn ein Pylon gefunden wird, füge ihn zum Ergebnis hinzu
                         if (obj.Label == "Pylon")
                         {
                             foundPylon = true;
-                            result = DetectionResult.Pylon;
+                            result = EnumLine.Pylon;
                             break;
                         }
 
-                        // Überprüfe die Objekte und bestimme das Ergebnis
                         if (obj.Label == "RedBarrier" || obj.Label == "WhiteBarrier")
                         {
                             foundBarrier = true;
-                            result = DetectionResult.Barrier;
+                            result = EnumLine.Barrier;
                         }
                         else if (obj.Label == "Line")
                         {
-                            result = DetectionResult.EmptyLine;
+                            result = EnumLine.EmptyLine;
                         }
                     }
 
-                    // Rückgabe basierend auf den gefundenen Objekten
+                    if (!foundNode)
+                    {
+                        currentDistance = null; // Wenn kein Node gefunden -> Distanz = null
+                    }
+
                     if (foundPylon)
                     {
                         if (foundBarrier)
                         {
-                            return DetectionResult.BarrierAndPylon;
+                            return EnumLine.BarrierAndPylon;
                         }
-                        return DetectionResult.Pylon;
+                        return EnumLine.Pylon;
                     }
-                    
-                    return result == DetectionResult.Unknown ? DetectionResult.Unknown : result;
+
+                    return result == EnumLine.Unknown ? EnumLine.Unknown : result;
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine($"Fehler bei der Bildanalyse: {ex.Message}");
-                    return DetectionResult.Unknown;
+                    currentDistance = null;
+                    return EnumLine.Unknown;
                 }
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Fehler bei der Bildaufnahme: {ex.Message}");
-                return DetectionResult.Unknown;
+                currentDistance = null;
+                return EnumLine.Unknown;
             }
         }
 
@@ -136,7 +140,7 @@ namespace Detection_Yolo
             try
             {
                 string serverUrl = "http://localhost:5000/detect";
-                var response = await client.GetAsync(serverUrl); // GET statt POST
+                var response = await client.GetAsync(serverUrl); // GET
 
                 string responseText = await response.Content.ReadAsStringAsync();
                 response.EnsureSuccessStatusCode();
@@ -147,6 +151,11 @@ namespace Detection_Yolo
                 Console.WriteLine($"Fehler beim Senden der Analyseanfrage: {ex.Message}");
                 return "Error";
             }
+        }
+
+        public float? getDistance()
+        {
+            return currentDistance;
         }
     }
 }
