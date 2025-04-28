@@ -41,7 +41,6 @@ public static class Program
         
         #region Algorithm
             Algo algo = new Algo(EnumDirection.left, EnumEndPoint.a);
-            algo.start();
             Console.WriteLine(algo.ToString());
 
         #endregion Algorithm

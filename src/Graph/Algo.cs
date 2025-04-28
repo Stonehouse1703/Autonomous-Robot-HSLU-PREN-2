@@ -6,35 +6,73 @@ public class Algo
 {
     private EnumDirection direction;
     private EnumEndPoint endPoint;
-    private int currentNode;
+    private Node currentNode;
     private int degree;
     private Yolo yolo = new Yolo();
     
+    private List<Node> allNodes = new List<Node>();
     private List<Node> visitedNodes = new List<Node>();
-    private List<Line> lines = new List<Line>();
+    private List<Line> allLines = new List<Line>();
 
     public Algo(EnumDirection direction, EnumEndPoint endPoint)
     {
-        this.direction =  direction;  
+        this.direction = direction;
         this.endPoint = endPoint;
-        this.currentNode = 0;
         this.degree = 0;
     }
 
-    public async Task start()
+    public void init()
     {
-        await pointAnalyser();
-        Console.WriteLine("Bester Weg ist" + getBestLine());
-        await pointAnalyser();
+        this.currentNode = new Node();
+        Line initialLine = new Line(EnumLine.Init, currentNode.getId());
+        initialLine.setStartPoint(-1);
+        initialLine.setEndPoint(-1);
+        currentNode.addLine(180, initialLine);
+        this.allLines.Add(initialLine);
+    }
+
+    public EnumEndPoint getEndPoint()
+    {
+        return this.endPoint;
+    }
+    
+    public void setDirection(EnumDirection direction)
+    {
+        this.direction = direction;
+    }
+    
+    public void setEndPoint(EnumEndPoint endPoint)
+    {
+        this.endPoint = endPoint;
+    }
+    
+    public void setCurrentNode(int id)
+    {
+        this.currentNode = allNodes.FirstOrDefault(node => node.getId() == id);
+    }
+    
+    public Node getCurrentNode()
+    {
+        return this.currentNode;
+    }
+
+    public void addNode(Node node)
+    {
+        this.allNodes.Add(node);
+    }
+    
+    public void moveToNextPoint()
+    {
+        int nextNodeID = currentNode.getNeighborNodeIDByLineKey(getBestLine());
+        this.currentNode = getNodeById(nextNodeID);
     }
 
     public int getBestLine()
     {
-        Node currentNode = visitedNodes.Last();
         Dictionary<int, Line> lines = currentNode.getLines();
     
         if (lines.Count == 0)
-            throw new InvalidOperationException("No lines available");
+            throw new InvalidOperationException("No allLines available");
 
         int targetDegree = direction switch
         {
@@ -92,10 +130,10 @@ public class Algo
                 Node newNode = new Node();
                 
                 // Linie zum aktuellen Node hinzufügen
-                Line line = new Line(EnumLine.Barrier, distance);
+                Line line = new Line(EnumLine.Barrier, currentNode.getId());
                 currentNode.addLine(detectedDegree, line);
                 newNode.addLine(detectedDegree, line);
-                lines.Add(line);
+                allLines.Add(line);
 
                 // Neuen Node zur Liste hinzufügen
                 visitedNodes.Add(newNode);
@@ -106,6 +144,11 @@ public class Algo
 
             Thread.Sleep(100); // Simulation
         }
+    }
+    
+    public Node getNodeById(int id)
+    {
+        return allNodes.FirstOrDefault(node => node.getId() == id);
     }
     
     public override string ToString()

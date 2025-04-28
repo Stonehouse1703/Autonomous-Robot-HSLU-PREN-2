@@ -17,6 +17,7 @@ public enum EnumEndPoint
 
 public enum EnumLine
 {
+    Init,
     Node,
     EmptyLine,
     Barrier,

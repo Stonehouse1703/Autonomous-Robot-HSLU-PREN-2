@@ -8,6 +8,8 @@ public class Node
     private EnumEndPoint endPoint = EnumEndPoint.empty;
     
     private Dictionary<int, Line> lines = new Dictionary<int, Line>();
+    private Line cameFromLine; 
+    private int cameFromDegree;
     
     public Node()
     {
@@ -24,6 +26,12 @@ public class Node
     {
         lines[degree] = line; // Oder .Add(degree, line) wenn du sicher bist, dass es noch nicht existiert
         linesCount++;
+    }
+    
+    public void setCameFromLine(Line line, int degree)
+    {
+        this.cameFromDegree = degree;
+        this.cameFromLine = line;
     }
 
     #region getter/setter
@@ -64,5 +72,14 @@ public class Node
 
         // Korrektur der Position (x,y) + Formatierung
         return $"ID: {id} with lines: \n{linesInfos}"; 
+    }
+
+    public int getNeighborNodeIDByLineKey(int degree)
+    {
+        if (lines.TryGetValue(degree, out Line line))
+        {
+            return line.getEndPoint();
+        }
+        return -1; // Falls keine Linie mit dem Schlüssel existiert
     }
 }

@@ -5,18 +5,26 @@ public class Line
 {
     private static int nextId = 0; // Dadurch geht ID immer 1 hoch -> also 0, 1, 2, 3, ...
     private int id;
-    private int degree;
+    private int[] connectionsNodes = new int[2];
     private EnumLine kind;
-    private float? distance;
     
-    public Line(EnumLine enumLine, float? distance)
+    public Line(EnumLine enumLine, int currentNode)
     {
         this.id = nextId++;
         this.kind = enumLine;
-        this.distance = distance;
+        this.connectionsNodes[0] = currentNode;
+        this.connectionsNodes[1] = -1; // -1 bedeutet, dass der andere Knoten noch nicht gesetzt ist
+    }
+    
+    public Line(EnumLine enumLine, int startPoint, int endPoint)
+    {
+        this.id = nextId++;
+        this.kind = enumLine;
+        this.connectionsNodes[0] = startPoint;
+        this.connectionsNodes[1] = endPoint;
     }
 
-    #region getter/
+    #region getter/setter
     
         public int getId()
         {
@@ -27,10 +35,25 @@ public class Line
         {
             return kind;
         }
-        
-        public float? getDistance()
+
+        public int getStartPoint()
         {
-            return distance;
+            return connectionsNodes[0];
+        }
+        
+        public int getEndPoint()
+        {
+            return connectionsNodes[1];
+        }
+        
+        public void setStartPoint(int startPoint)
+        {
+            this.connectionsNodes[0] = startPoint;
+        }
+        
+        public void setEndPoint(int endPoint)
+        {
+            this.connectionsNodes[1] = endPoint;
         }
 
     #endregion
@@ -38,6 +61,6 @@ public class Line
 
     public override string ToString()
     {
-        return "Line: " + id + " at " + degree + "° with kind: " + kind + " and distance " + distance;
+        return "Line: " + id + " with kind: " + kind + " start at: " + connectionsNodes[0] + " and end at: " + connectionsNodes[1];
     }
 }
