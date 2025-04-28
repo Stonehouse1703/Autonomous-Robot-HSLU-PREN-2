@@ -8,8 +8,7 @@ public class Node
     private EnumEndPoint endPoint = EnumEndPoint.empty;
     
     private Dictionary<int, Line> lines = new Dictionary<int, Line>();
-    private Line cameFromLine; 
-    private int cameFromDegree;
+
     
     public Node()
     {
@@ -24,14 +23,8 @@ public class Node
      */
     public void addLine(int degree, Line line)
     {
-        lines[degree] = line; // Oder .Add(degree, line) wenn du sicher bist, dass es noch nicht existiert
+        lines[degree] = line; 
         linesCount++;
-    }
-    
-    public void setCameFromLine(Line line, int degree)
-    {
-        this.cameFromDegree = degree;
-        this.cameFromLine = line;
     }
 
     #region getter/setter
@@ -45,9 +38,25 @@ public class Node
             return linesCount;
         }
         
-        public Dictionary<int, Line> getLines()
+        public Dictionary<int, Line> getAllLines()
         {
             return lines;
+        }
+        
+        /**
+         * Hier werden nur Linien zurückgegeben, die keine Pylone enhalten
+         */
+        public Dictionary<int, Line> getAllLegalLines()
+        {
+            Dictionary<int, Line> legalLines = new Dictionary<int, Line>();
+            foreach (KeyValuePair<int, Line> kvp in lines)
+            {
+                if (kvp.Value.getKind() != EnumLine.Pylon && kvp.Value.getKind() != EnumLine.BarrierAndPylon && kvp.Value.getKind() != EnumLine.Init)
+                {
+                    legalLines.Add(kvp.Key, kvp.Value);
+                }
+            }
+            return legalLines;
         }
         
         public EnumEndPoint getEndPoint()
@@ -58,6 +67,18 @@ public class Node
         public void setEndPoint(EnumEndPoint endPoint)
         {
             this.endPoint = endPoint;
+        }
+        
+        public Line getLineTo(int nodeId)
+        {
+            foreach (var lineEntry in lines)
+            {
+                if (lineEntry.Value.getEndPoint() == nodeId)
+                {
+                    return lineEntry.Value;
+                }
+            }
+            return null;
         }
     #endregion
 

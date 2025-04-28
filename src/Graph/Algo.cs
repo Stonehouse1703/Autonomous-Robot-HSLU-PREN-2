@@ -31,31 +31,6 @@ public class Algo
         this.allLines.Add(initialLine);
     }
 
-    public EnumEndPoint getEndPoint()
-    {
-        return this.endPoint;
-    }
-    
-    public void setDirection(EnumDirection direction)
-    {
-        this.direction = direction;
-    }
-    
-    public void setEndPoint(EnumEndPoint endPoint)
-    {
-        this.endPoint = endPoint;
-    }
-    
-    public void setCurrentNode(int id)
-    {
-        this.currentNode = allNodes.FirstOrDefault(node => node.getId() == id);
-    }
-    
-    public Node getCurrentNode()
-    {
-        return this.currentNode;
-    }
-
     public void addNode(Node node)
     {
         this.allNodes.Add(node);
@@ -64,41 +39,102 @@ public class Algo
     public void moveToNextPoint()
     {
         int nextNodeID = currentNode.getNeighborNodeIDByLineKey(getBestLine());
+        if (nextNodeID == -1)
+            throw new InvalidOperationException("No valid next node found");
         this.currentNode = getNodeById(nextNodeID);
     }
 
     public int getBestLine()
     {
-        Dictionary<int, Line> lines = currentNode.getLines();
-    
-        if (lines.Count == 0)
-            throw new InvalidOperationException("No allLines available");
-
-        int targetDegree = direction switch
+        try
         {
-            EnumDirection.left => 45,      // Links -> 45°
-            EnumDirection.middle => 0,     // Mitte -> 0°
-            EnumDirection.right => 315,    // Rechts -> 315° (360-45)
-            _ => throw new ArgumentException("Invalid direction")
-        };
+            Dictionary<int, Line> lines = currentNode.getAllLegalLines();
+            
+            if (lines.Count == 0)
+                throw new InvalidOperationException("No lines available");
 
-        int bestDegree = -1;
-        int smallestDiff = int.MaxValue;
-
-        foreach (var line in lines)
-        {
-            // Berechne die kleinste Winkeldifferenz (zyklisch 0-360)
-            int diff = Math.Abs(line.Key - targetDegree);
-            diff = Math.Min(diff, 360 - diff);  // Berücksichtigt z.B. 350° -> 10° Differenz
-
-            if (diff < smallestDiff)
+            // 1. Wenn nur eine Linie vorhanden ist, diese nehmen (Backtracking-Fall)
+            if (lines.Count == 1)
             {
-                smallestDiff = diff;
-                bestDegree = line.Key;
+                var singleLine = lines.First();
+                Console.WriteLine($"[Backtrack] Nur eine Linie verfügbar: {singleLine.Key}°");
+                return singleLine.Key;
             }
-        }
+
+            // Zielwinkel basierend auf Richtung
+            int targetDegree = direction switch
+            {
+                EnumDirection.left => 45,
+                EnumDirection.middle => 0,
+                EnumDirection.right => 315,
+                _ => throw new ArgumentException("Invalid direction")
+            };
+
+            int bestDegree = -1;
+            int smallestDiff = int.MaxValue;
+            bool hasPerfectLine = false;
+
+            // Toleranzbereich von ±15 Grad
+            const int tolerance = 15;
+
+            // 2. Suche nach perfekter Linie (Richtung ±15° UND EmptyLine)
+            foreach (var line in lines)
+            {
+                int diff = Math.Abs(line.Key - targetDegree);
+                diff = Math.Min(diff, 360 - diff);
+
+                if (diff <= tolerance && line.Value.getKind() == EnumLine.EmptyLine)
+                {
+                    if (diff < smallestDiff)
+                    {
+                        smallestDiff = diff;
+                        bestDegree = line.Key;
+                        hasPerfectLine = true;
+                    }
+                }
+            }
+
+            // 3. Wenn keine perfekte EmptyLine gefunden, nimm die bevorzugte Richtung
+            if (!hasPerfectLine)
+            {
+                smallestDiff = int.MaxValue;
+                foreach (var line in lines)
+                {
+                    int diff = Math.Abs(line.Key - targetDegree);
+                    diff = Math.Min(diff, 360 - diff);
+
+                    if (diff < smallestDiff)
+                    {
+                        smallestDiff = diff;
+                        bestDegree = line.Key;
+                    }
+                }
+            }
+            
+            return bestDegree;
+        } 
+        catch (InvalidOperationException e)
+        {
+            Console.WriteLine($"[Algo] Fehler: {e.Message}");
         
-        return bestDegree;
+            // Backtracking-Logik
+            if (visitedNodes.Count > 1)
+            {
+                Node previousNode = visitedNodes[visitedNodes.Count - 2];
+            
+                // Finde die Linie zurück zum vorherigen Node
+                foreach (var lineEntry in currentNode.getAllLines())
+                {
+                    if (lineEntry.Value.getEndPoint() == previousNode.getId())
+                    {
+                        Console.WriteLine($"[Backtrack] Gehe zurück zu Node {previousNode.getId()} via {lineEntry.Key}°");
+                        return lineEntry.Key; // Rückgabe des Winkels
+                    }
+                }
+            }
+        
+            return -1; 
+        }
     }
 
     /**
@@ -145,11 +181,35 @@ public class Algo
             Thread.Sleep(100); // Simulation
         }
     }
+
+    #region getter/setter
     
-    public Node getNodeById(int id)
-    {
-        return allNodes.FirstOrDefault(node => node.getId() == id);
-    }
+        public Node getNodeById(int id)
+        {
+            return allNodes.FirstOrDefault(node => node.getId() == id);
+        }
+        
+        public void setDirection(EnumDirection direction)
+        {
+            this.direction = direction;
+        }
+    
+        public void setCurrentNode(int id)
+        {
+            this.currentNode = allNodes.FirstOrDefault(node => node.getId() == id);
+        }
+    
+        public Node getCurrentNode()
+        {
+            return this.currentNode;
+        }
+        
+        public List<Node> getNodes()
+        {
+            return this.allNodes; 
+        }
+
+    #endregion
     
     public override string ToString()
     {

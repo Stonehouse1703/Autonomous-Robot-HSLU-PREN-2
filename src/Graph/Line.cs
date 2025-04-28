@@ -55,6 +55,11 @@ public class Line
         {
             this.connectionsNodes[1] = endPoint;
         }
+        
+        public void setKind(EnumLine kind)
+        {
+            this.kind = kind;
+        }
 
     #endregion
     
