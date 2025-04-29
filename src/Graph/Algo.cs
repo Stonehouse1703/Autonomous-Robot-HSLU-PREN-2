@@ -21,7 +21,7 @@ public class Algo
         this.degree = 0;
     }
 
-    public void init()
+    public void init(int? lineDegree1, int? lineDegree2, int? lineDegree3, int? lineDegree4, int? lineDegree5)
     {
         this.currentNode = new Node();
         Line initialLine = new Line(EnumLine.Init, currentNode.getId());
@@ -29,22 +29,24 @@ public class Algo
         initialLine.setEndPoint(-1);
         currentNode.addLine(180, initialLine);
         this.allLines.Add(initialLine);
+
+        pointAnalyser(lineDegree1, lineDegree2, lineDegree3, lineDegree4, lineDegree5);
+        
     }
 
-    public void addNode(Node node)
+    public void goToNextPoint(int? lineDegree1, int? lineDegree2, int? lineDegree3, int? lineDegree4, int? lineDegree5)
     {
-        this.allNodes.Add(node);
-    }
-    
-    public void moveToNextPoint()
-    {
-        int nextNodeID = currentNode.getNeighborNodeIDByLineKey(getBestLine());
-        if (nextNodeID == -1)
-            throw new InvalidOperationException("No valid next node found");
-        this.currentNode = getNodeById(nextNodeID);
+        Node nextNode = new Node();
+        Line selectetLine = this.currentNode.getLineByKey(getBestLine());
+        selectetLine.setEndPoint(nextNode.getId());
+        
+        int angle = (getBestLine() + 180) % 360;
+        nextNode.addLine(angle, selectetLine);
+        this.currentNode = nextNode;
+        pointAnalyser(lineDegree1, lineDegree2, lineDegree3, lineDegree4, lineDegree5);
     }
 
-    public int getBestLine()
+    private int getBestLine()
     {
         try
         {
@@ -136,57 +138,63 @@ public class Algo
             return -1; 
         }
     }
-
-    /**
-     * Analyse des aktuellen Punktes
-     */
-    public async Task pointAnalyser()
+    
+    private async Task pointAnalyser(int? lineDegree1, int? lineDegree2, int? lineDegree3, int? lineDegree4, int? lineDegree5)
     {
         Point point = new Point();
-        point.SetLineAngles(40, 180, 320, 0, null);
+        point.SetLineAngles(lineDegree1, lineDegree2, lineDegree3, lineDegree4, lineDegree5);
         
-        Node currentNode = new Node();
-        visitedNodes.Add(currentNode);
-
         while (!point.isFinished())
         {
             point.rotate();
-            
+
             if (point.lineDetected())
             {
                 int detectedDegree = point.getDegree();
-                Console.WriteLine($"[Algo] Linie bei {detectedDegree}° erkannt");
+                if (!currentNode.getAllDegrees().Contains(detectedDegree)) {
+                    
+                    Console.WriteLine($"[Algo] Linie bei {detectedDegree}° erkannt");
 
-                // Simulierte Distanz (ersetzen mit Yolo-Aufruf)
-                float distance = 1.5f; // Beispielwert
-                // EnumLine lineType = await yolo.AnalyzeLiveImage();
-                // float? distance = yolo.getDistance();
+                    // Simulierte Distanz (ersetzen mit Yolo-Aufruf)
+                    // EnumLine lineType = await yolo.AnalyzeLiveImage();
+                    // float? distance = yolo.getDistance();
 
-                // Neuen Node erstellen, pro erkannten Linie
-                Node newNode = new Node();
-                
-                // Linie zum aktuellen Node hinzufügen
-                Line line = new Line(EnumLine.Barrier, currentNode.getId());
-                currentNode.addLine(detectedDegree, line);
-                newNode.addLine(detectedDegree, line);
-                allLines.Add(line);
-
-                // Neuen Node zur Liste hinzufügen
-                visitedNodes.Add(newNode);
-                Console.WriteLine($"Neuer Node erstellt: {newNode}");
-
+                    // Linie zum aktuellen Node hinzufügen
+                    Line line = new Line(EnumLine.EmptyLine, currentNode.getId());
+                    currentNode.addLine(detectedDegree, line);
+                    allLines.Add(line);
+                }
                 point.continueRotation();
             }
-
             Thread.Sleep(100); // Simulation
         }
+        visitedNodes.Add(currentNode);
+        allNodes.Add(currentNode);
     }
 
-    #region getter/setter
-    
-        public Node getNodeById(int id)
+    #region Getter / Setter 
+        private Node getNodeById(int id)
         {
             return allNodes.FirstOrDefault(node => node.getId() == id);
+        }
+        
+        
+    
+    #endregion
+    
+    #region UsedForTests
+    
+        public void addNode(Node node)
+        {
+            this.allNodes.Add(node);
+        }
+    
+        public void moveToNextPoint()
+        {
+            int nextNodeID = currentNode.getNeighborNodeIDByLineKey(getBestLine());
+            if (nextNodeID == -1)
+                throw new InvalidOperationException("No valid next node found");
+            this.currentNode = getNodeById(nextNodeID);
         }
         
         public void setDirection(EnumDirection direction)

@@ -567,8 +567,6 @@ public class TestShortestWay
     }
 }
 
-
-
 [TestFixture]
 public class TestBestWay
 {

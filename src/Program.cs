@@ -1,6 +1,7 @@
 ﻿using System.Device.Gpio;
 using System.Diagnostics;
 using System.Net;
+using System.Reflection.Metadata.Ecma335;
 using System.Runtime.CompilerServices;
 using Detection_Yolo;
 using Init_Gpio;
@@ -41,9 +42,15 @@ public static class Program
         
         #region Algorithm
             Algo algo = new Algo(EnumDirection.left, EnumEndPoint.a);
+            algo.init(0, 90, 180, 270, null);
+            algo.goToNextPoint(0, 90, 180, 270, null);
+            algo.goToNextPoint(0, 90, 180, 270, null);
+            algo.goToNextPoint(0, 90, 180, 270, null);
+            algo.goToNextPoint(0, 90, 180, 270, null);
+            
             Console.WriteLine(algo.ToString());
 
-        #endregion Algorithm
+        #endregion 
 
     }
     

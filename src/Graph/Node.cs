@@ -26,6 +26,19 @@ public class Node
         lines[degree] = line; 
         linesCount++;
     }
+    
+    public int[] getAllDegrees()
+    {
+        int[] degrees = new int[linesCount];
+        int i = 0;
+        foreach (KeyValuePair<int, Line> kvp in lines)
+        {
+            degrees[i] = kvp.Key;
+            i++;
+        }
+        return degrees;
+    }
+    
 
     #region getter/setter
         public int getId()
@@ -79,6 +92,15 @@ public class Node
                 }
             }
             return null;
+        }
+        
+        public Line getLineByKey(int degree)
+        {
+            if (lines.TryGetValue(degree, out Line line))
+            {
+                return line;
+            }
+            return null; // Falls keine Linie mit dem Schlüssel existiert
         }
     #endregion
 
