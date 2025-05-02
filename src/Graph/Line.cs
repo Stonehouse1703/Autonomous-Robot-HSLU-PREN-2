@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace PREN_Roboter.Graph;
 
 
@@ -7,7 +9,9 @@ public class Line
     private int id;
     private int[] connectionsNodes = new int[2];
     private EnumLine kind;
-    private bool isVisited = false;
+    
+    // Wird fürs Backtracking verwendet -> falls true gesetzt wird es nie gewählt -> eig. Linie "löschen"
+    private bool blockedLine = false;
     
     public Line(EnumLine enumLine, int currentNode)
     {
@@ -62,14 +66,21 @@ public class Line
             this.kind = kind;
         }
         
-        public bool getVisited()
+        public bool getBlocked()
         {
-            return isVisited;
+            return blockedLine;
         }
         
-        public void setVisited(bool isVisited)
+        public void setBlocked(bool isVisited)
         {
-            this.isVisited = isVisited;
+            this.blockedLine = isVisited;
+        }
+
+        public Line getCopyOfLine()
+        {
+            Line copy = new Line(this.kind, this.connectionsNodes[0], this.connectionsNodes[1]);
+            copy.setBlocked(this.blockedLine);
+            return copy;
         }
 
     #endregion

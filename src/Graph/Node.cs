@@ -67,7 +67,7 @@ public class Node
                 if (kvp.Value.getKind() != EnumLine.Pylon &&
                     kvp.Value.getKind() != EnumLine.BarrierAndPylon &&
                     kvp.Value.getKind() != EnumLine.Init &&
-                    kvp.Value.getVisited() == false) // Entferne das Semikolon hier
+                    kvp.Value.getBlocked() == false) // Entferne das Semikolon hier
                 {
                     legalLines.Add(kvp.Key, kvp.Value);
                 }

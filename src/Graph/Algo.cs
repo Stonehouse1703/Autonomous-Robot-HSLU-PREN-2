@@ -12,7 +12,8 @@ public class Algo
     
     private List<Node> allNodes = new List<Node>();
     private List<Node> visitedNodes = new List<Node>();
-    private List<Line> allLines = new List<Line>();
+    
+    // private StepperMotor stepperMotor = new StepperMotor();
 
     public Algo(EnumDirection direction, EnumEndPoint endPoint)
     {
@@ -21,28 +22,40 @@ public class Algo
         this.degree = 0;
     }
 
-    public void init(int? lineDegree1, int? lineDegree2, int? lineDegree3, int? lineDegree4, int? lineDegree5)
+    public async Task init()
     {
         this.currentNode = new Node();
         Line initialLine = new Line(EnumLine.Init, currentNode.getId());
         initialLine.setStartPoint(-1);
         initialLine.setEndPoint(-1);
         currentNode.addLine(180, initialLine);
-        this.allLines.Add(initialLine);
-
-        pointAnalyser(lineDegree1, lineDegree2, lineDegree3, lineDegree4, lineDegree5);
+        await nodeAnalyser();
+        visitedNodes.Add(currentNode);
     }
 
-    public void goToNextPoint(int? lineDegree1, int? lineDegree2, int? lineDegree3, int? lineDegree4, int? lineDegree5)
+    public async Task goToNextPoint()
     {
         Node nextNode = new Node();
-        Line selectetLine = this.currentNode.getLineByKey(getBestLine());
+        int selectetDegree = getBestLine();
+        
+        Line selectetLine = currentNode.getLineByKey(selectetDegree);
+        if (selectetLine == null)
+            throw new InvalidOperationException("No line found for the given degree");
+        
         selectetLine.setEndPoint(nextNode.getId());
         
-        int angle = (getBestLine() + 180) % 360;
-        nextNode.addLine(angle, selectetLine);
+        // stepperMotor.rotate((selectetDegree + this.degree) % 360);
+        // ToDo: Linienverfolgung bis zum Nächsten Punkt
+        
+        
+        Line lineForBack = selectetLine.getCopyOfLine();
+        lineForBack.setStartPoint(nextNode.getId());
+        lineForBack.setEndPoint(currentNode.getId());
         this.currentNode = nextNode;
-        pointAnalyser(lineDegree1, lineDegree2, lineDegree3, lineDegree4, lineDegree5);
+        this.currentNode.addLine((selectetDegree + 180) % 360, lineForBack);
+        this.degree = (selectetDegree + 180) % 360;
+        await nodeAnalyser();
+        visitedNodes.Add(currentNode);
     }
 
     private int getBestLine()
@@ -67,7 +80,7 @@ public class Algo
             Node nextNode = getNodeById(lines.First().Value.getEndPoint());
             Console.WriteLine((degreeLine + 180) % 360);
             Line linetoDeadEnd = nextNode.getLineByKey((degreeLine + 180) % 360);
-            linetoDeadEnd.setVisited(true);
+            linetoDeadEnd.setBlocked(true);
         }
 
         // Zielwinkel basierend auf Richtung
@@ -123,47 +136,29 @@ public class Algo
         return bestDegree;
     }
     
-    private async Task pointAnalyser(int? lineDegree1, int? lineDegree2, int? lineDegree3, int? lineDegree4, int? lineDegree5)
+    private async Task nodeAnalyser()
     {
-        Point point = new Point();
-        point.SetLineAngles(lineDegree1, lineDegree2, lineDegree3, lineDegree4, lineDegree5);
-        
-        while (!point.isFinished())
+        NodeAnalyser nodeAnalyser = new NodeAnalyser(this.degree);
+
+        while (!nodeAnalyser.isFinished())
         {
-            point.rotate();
+            int detectedAngle = nodeAnalyser.getNextLine();
 
-            if (point.lineDetected())
+            if (detectedAngle != -1)
             {
-                int detectedDegree = point.getDegree();
-                if (!currentNode.getAllDegrees().Contains(detectedDegree)) {
-                    
-                    Console.WriteLine($"[Algo] Linie bei {detectedDegree}° erkannt");
-
-                    // Simulierte Distanz (ersetzen mit Yolo-Aufruf)
-                    // EnumLine lineType = await yolo.AnalyzeLiveImage();
-                    // float? distance = yolo.getDistance();
-
-                    // Linie zum aktuellen Node hinzufügen
-                    Line line = new Line(EnumLine.EmptyLine, currentNode.getId());
-                    currentNode.addLine(detectedDegree, line);
-                    allLines.Add(line);
-                }
-                point.continueRotation();
+                Line line = new Line(EnumLine.EmptyLine, currentNode.getId());
+                currentNode.addLine(detectedAngle, line);
+                Console.WriteLine($"Linie erkannt bei {detectedAngle}°");
             }
-            Thread.Sleep(100); // Simulation
         }
-        visitedNodes.Add(currentNode);
-        allNodes.Add(currentNode);
     }
+
 
     #region Getter / Setter 
         private Node getNodeById(int id)
         {
             return allNodes.FirstOrDefault(node => node.getId() == id);
         }
-        
-        
-    
     #endregion
     
     #region UsedForTests

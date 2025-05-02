@@ -15,6 +15,8 @@ public static class Program
 {
     public static async Task Main(string[] args)
     {
+        
+        /*
         EnumDirection direction;
         EnumEndPoint endPoint;
 
@@ -23,7 +25,7 @@ public static class Program
         Yolo yolo = new Yolo();
         Light light = new Light();
 
-        /*
+
         #region Initialization
             inititGPIO.Initialize();
 
@@ -44,14 +46,12 @@ public static class Program
 
         
             Algo algo = new Algo(EnumDirection.left, EnumEndPoint.a);
-            algo.init(0, 90, 180, 270, null);
-            algo.goToNextPoint(0, 90, 180, 270, null);
-            algo.goToNextPoint(0, 90, 180, 270, null);
-            algo.goToNextPoint(0, 90, 180, 270, null);
-            algo.goToNextPoint(0, 90, 180, 270, null);
 
+            await algo.init();
+
+            await algo.goToNextPoint();
+            
             Console.WriteLine(algo.ToString());
-
         #endregion
     }
 }
