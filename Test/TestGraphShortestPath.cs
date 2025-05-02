@@ -66,7 +66,7 @@ public class TestShortestWay
         node0.addLine(67, line0_3);
 
         // Verbindungen für Node 1
-        node1.addLine(124, line1_0);
+        node1.addLine(113, line1_0);
         node1.addLine(86, line1_2);
         node1.addLine(56, line1_4);
         node1.addLine(0, line1_5);
@@ -79,7 +79,7 @@ public class TestShortestWay
         node2.addLine(97, line2_3);
 
         // Verbindungen für Node 3
-        node3.addLine(214, line3_0);
+        node3.addLine(247, line3_0);
         node3.addLine(278, line3_2);
         node3.addLine(0, line3_7);
 
@@ -93,7 +93,7 @@ public class TestShortestWay
         // Verbindungen für Node 5
         node5.addLine(180, line5_1);
         node5.addLine(123, line5_4);
-        node5.addLine(67, line5_6);
+        node5.addLine(68, line5_6);
 
         // Verbindungen für Node 6
         node6.addLine(112, line6_7);
@@ -245,7 +245,7 @@ public class TestShortestWay
                 algo.moveToNextPoint();
             });
         
-            Assert.That(ex.Message, Is.EqualTo("No valid next node found"));
+            Assert.That(ex.Message, Is.EqualTo("No lines available"));
         }
         finally
         {
@@ -299,7 +299,7 @@ public class TestShortestWay
             nodes[4].getAllLines()[0].setKind(EnumLine.Pylon);
             nodes[6].getAllLines()[180].setKind(EnumLine.Pylon);
             nodes[6].getAllLines()[248].setKind(EnumLine.Pylon);
-            nodes[5].getAllLines()[67].setKind(EnumLine.Pylon);
+            nodes[5].getAllLines()[68].setKind(EnumLine.Pylon);
             
             
             // Barrieren setzen
@@ -346,7 +346,7 @@ public class TestShortestWay
             nodes[4].getAllLines()[0].setKind(EnumLine.Pylon);
             nodes[6].getAllLines()[180].setKind(EnumLine.Pylon);
             nodes[6].getAllLines()[248].setKind(EnumLine.Pylon);
-            nodes[5].getAllLines()[67].setKind(EnumLine.Pylon);
+            nodes[5].getAllLines()[68].setKind(EnumLine.Pylon);
             
             
             // Barrieren setzen
@@ -393,7 +393,7 @@ public class TestShortestWay
             nodes[4].getAllLines()[0].setKind(EnumLine.Pylon);
             nodes[6].getAllLines()[180].setKind(EnumLine.Pylon);
             nodes[6].getAllLines()[248].setKind(EnumLine.Pylon);
-            nodes[5].getAllLines()[67].setKind(EnumLine.Pylon);
+            nodes[5].getAllLines()[68].setKind(EnumLine.Pylon);
             
             
             // Barrieren setzen
@@ -559,6 +559,99 @@ public class TestShortestWay
 
             // 3. Assert korrigiert (vergleiche expected mit actual)
             Assert.That(actualPath, Is.EqualTo("0 -> 1 -> 4 -> 5"));
+        } 
+        finally
+        {
+            ResetNodesAndLines();
+        }
+    }
+    
+    [Test]
+    public void TestOneDeadEnd()
+    {
+        try
+        {
+            algo.setDirection(EnumDirection.right);
+
+            List<Node> nodes = algo.getNodes();
+            
+            //Wege sperren
+            nodes[1].getAllLines()[0].setKind(EnumLine.Pylon);
+            nodes[1].getAllLines()[86].setKind(EnumLine.Pylon);
+            nodes[1].getAllLines()[56].setKind(EnumLine.Pylon);
+            
+            nodes[5].getAllLines()[180].setKind(EnumLine.Pylon);
+            nodes[4].getAllLines()[240].setKind(EnumLine.Pylon);
+            nodes[2].getAllLines()[267].setKind(EnumLine.Pylon);
+            
+            string actualPath = algo.getCurrentNode().getId().ToString();
+
+
+            while (true)
+            {
+                algo.moveToNextPoint();
+                actualPath += " -> " + algo.getCurrentNode().getId();
+
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.c)
+                    break;
+            }
+
+            Assert.That(actualPath, Is.EqualTo("0 -> 1 -> 0 -> 2 -> 4 -> 5"));
+        } 
+        finally
+        {
+            ResetNodesAndLines();
+        }
+    }
+    
+    [Test]
+    public void TestTwoDeadEnd()
+    {
+        try
+        {
+            algo.setDirection(EnumDirection.right);
+
+            List<Node> nodes = algo.getNodes();
+            
+            //Wege sperren
+            nodes[1].getAllLines()[0].setKind(EnumLine.Pylon);
+            nodes[1].getAllLines()[86].setKind(EnumLine.Pylon);
+            nodes[1].getAllLines()[56].setKind(EnumLine.Pylon);
+            
+            nodes[2].getAllLines()[267].setKind(EnumLine.Pylon);
+            nodes[2].getAllLines()[97].setKind(EnumLine.Pylon);
+            nodes[2].getAllLines()[28].setKind(EnumLine.Pylon);
+            
+            nodes[3].getAllLines()[278].setKind(EnumLine.Pylon);
+            
+            nodes[4].getAllLines()[240].setKind(EnumLine.Pylon);
+            nodes[4].getAllLines()[302].setKind(EnumLine.Pylon);
+            nodes[4].getAllLines()[56].setKind(EnumLine.Pylon);
+            nodes[4].getAllLines()[0].setKind(EnumLine.Pylon);
+            
+            nodes[5].getAllLines()[180].setKind(EnumLine.Pylon);
+            nodes[5].getAllLines()[123].setKind(EnumLine.Pylon);
+            
+            nodes[6].getAllLines()[180].setKind(EnumLine.Pylon);
+            
+            nodes[7].getAllLines()[208].setKind(EnumLine.Pylon);
+            nodes[7].getAllLines()[236].setKind(EnumLine.Pylon);
+            
+            string actualPath = algo.getCurrentNode().getId().ToString();
+
+
+            while (true)
+            {
+                algo.moveToNextPoint();
+                actualPath += " -> " + algo.getCurrentNode().getId();
+
+                Console.WriteLine(algo.getCurrentNode().getId());
+                
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.c)
+                    break;
+            }
+
+            Assert.That(actualPath, Is.EqualTo("0 -> 1 -> 0 -> 2 -> 4 -> 2 -> 0 -> 3 -> 7 -> 6 -> 5"));
         } 
         finally
         {

@@ -64,7 +64,10 @@ public class Node
             Dictionary<int, Line> legalLines = new Dictionary<int, Line>();
             foreach (KeyValuePair<int, Line> kvp in lines)
             {
-                if (kvp.Value.getKind() != EnumLine.Pylon && kvp.Value.getKind() != EnumLine.BarrierAndPylon && kvp.Value.getKind() != EnumLine.Init)
+                if (kvp.Value.getKind() != EnumLine.Pylon &&
+                    kvp.Value.getKind() != EnumLine.BarrierAndPylon &&
+                    kvp.Value.getKind() != EnumLine.Init &&
+                    kvp.Value.getVisited() == false) // Entferne das Semikolon hier
                 {
                     legalLines.Add(kvp.Key, kvp.Value);
                 }

@@ -7,6 +7,7 @@ public class Line
     private int id;
     private int[] connectionsNodes = new int[2];
     private EnumLine kind;
+    private bool isVisited = false;
     
     public Line(EnumLine enumLine, int currentNode)
     {
@@ -59,6 +60,16 @@ public class Line
         public void setKind(EnumLine kind)
         {
             this.kind = kind;
+        }
+        
+        public bool getVisited()
+        {
+            return isVisited;
+        }
+        
+        public void setVisited(bool isVisited)
+        {
+            this.isVisited = isVisited;
         }
 
     #endregion

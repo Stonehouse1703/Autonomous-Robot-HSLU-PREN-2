@@ -48,95 +48,80 @@ public class Algo
 
     private int getBestLine()
     {
-        try
+        
+        if (currentNode == null)
+            throw new InvalidOperationException("Current node is not initialized.");
+        
+        Dictionary<int, Line> lines = currentNode.getAllLegalLines();
+        
+        if (lines.Count == 0)
+            throw new InvalidOperationException("No lines available");
+
+        if (lines.Count == 1)
         {
-            Dictionary<int, Line> lines = currentNode.getAllLegalLines();
-            
-            if (lines.Count == 0)
-                throw new InvalidOperationException("No lines available");
-
-            // 1. Wenn nur eine Linie vorhanden ist, diese nehmen (Backtracking-Fall)
-            if (lines.Count == 1)
+            int degreeLine = 0;
+            foreach (var line in lines)
             {
-                var singleLine = lines.First();
-                Console.WriteLine($"[Backtrack] Nur eine Linie verfügbar: {singleLine.Key}°");
-                return singleLine.Key;
+                degreeLine = line.Key;
             }
+            
+            Node nextNode = getNodeById(lines.First().Value.getEndPoint());
+            Console.WriteLine((degreeLine + 180) % 360);
+            Line linetoDeadEnd = nextNode.getLineByKey((degreeLine + 180) % 360);
+            linetoDeadEnd.setVisited(true);
+        }
 
-            // Zielwinkel basierend auf Richtung
-            int targetDegree = direction switch
+        // Zielwinkel basierend auf Richtung
+        int targetDegree = direction switch
+        {
+            EnumDirection.left => 45,
+            EnumDirection.middle => 0,
+            EnumDirection.right => 315,
+            _ => throw new ArgumentException("Invalid direction")
+        };
+
+        int bestDegree = -1;
+        int smallestDiff = int.MaxValue;
+        bool hasPerfectLine = false;
+
+        // Toleranzbereich von ±15 Grad
+        const int tolerance = 15;
+
+        // 2. Suche nach perfekter Linie (Richtung ±15° UND EmptyLine)
+        foreach (var line in lines)
+        {
+            int diff = Math.Abs(line.Key - targetDegree);
+            diff = Math.Min(diff, 360 - diff);
+
+            if (diff <= tolerance && line.Value.getKind() == EnumLine.EmptyLine)
             {
-                EnumDirection.left => 45,
-                EnumDirection.middle => 0,
-                EnumDirection.right => 315,
-                _ => throw new ArgumentException("Invalid direction")
-            };
+                if (diff < smallestDiff)
+                {
+                    smallestDiff = diff;
+                    bestDegree = line.Key;
+                    hasPerfectLine = true;
+                }
+            }
+        }
 
-            int bestDegree = -1;
-            int smallestDiff = int.MaxValue;
-            bool hasPerfectLine = false;
-
-            // Toleranzbereich von ±15 Grad
-            const int tolerance = 15;
-
-            // 2. Suche nach perfekter Linie (Richtung ±15° UND EmptyLine)
+        // 3. Wenn keine perfekte EmptyLine gefunden, nimm die bevorzugte Richtung
+        if (!hasPerfectLine)
+        {
+            smallestDiff = int.MaxValue;
             foreach (var line in lines)
             {
                 int diff = Math.Abs(line.Key - targetDegree);
                 diff = Math.Min(diff, 360 - diff);
 
-                if (diff <= tolerance && line.Value.getKind() == EnumLine.EmptyLine)
+                if (diff < smallestDiff)
                 {
-                    if (diff < smallestDiff)
-                    {
-                        smallestDiff = diff;
-                        bestDegree = line.Key;
-                        hasPerfectLine = true;
-                    }
+                    smallestDiff = diff;
+                    bestDegree = line.Key;
                 }
             }
-
-            // 3. Wenn keine perfekte EmptyLine gefunden, nimm die bevorzugte Richtung
-            if (!hasPerfectLine)
-            {
-                smallestDiff = int.MaxValue;
-                foreach (var line in lines)
-                {
-                    int diff = Math.Abs(line.Key - targetDegree);
-                    diff = Math.Min(diff, 360 - diff);
-
-                    if (diff < smallestDiff)
-                    {
-                        smallestDiff = diff;
-                        bestDegree = line.Key;
-                    }
-                }
-            }
-            
-            return bestDegree;
-        } 
-        catch (InvalidOperationException e)
-        {
-            Console.WriteLine($"[Algo] Fehler: {e.Message}");
-        
-            // Backtracking-Logik
-            if (visitedNodes.Count > 1)
-            {
-                Node previousNode = visitedNodes[visitedNodes.Count - 2];
-            
-                // Finde die Linie zurück zum vorherigen Node
-                foreach (var lineEntry in currentNode.getAllLines())
-                {
-                    if (lineEntry.Value.getEndPoint() == previousNode.getId())
-                    {
-                        Console.WriteLine($"[Backtrack] Gehe zurück zu Node {previousNode.getId()} via {lineEntry.Key}°");
-                        return lineEntry.Key; // Rückgabe des Winkels
-                    }
-                }
-            }
-        
-            return -1; 
         }
+        
+        return bestDegree;
     }
     
     private async Task pointAnalyser(int? lineDegree1, int? lineDegree2, int? lineDegree3, int? lineDegree4, int? lineDegree5)
@@ -191,7 +176,8 @@ public class Algo
     
         public void moveToNextPoint()
         {
-            int nextNodeID = currentNode.getNeighborNodeIDByLineKey(getBestLine());
+            int degree = getBestLine();
+            int nextNodeID = currentNode.getNeighborNodeIDByLineKey(degree);
             if (nextNodeID == -1)
                 throw new InvalidOperationException("No valid next node found");
             this.currentNode = getNodeById(nextNodeID);
