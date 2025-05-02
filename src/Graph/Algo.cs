@@ -31,7 +31,6 @@ public class Algo
         this.allLines.Add(initialLine);
 
         pointAnalyser(lineDegree1, lineDegree2, lineDegree3, lineDegree4, lineDegree5);
-        
     }
 
     public void goToNextPoint(int? lineDegree1, int? lineDegree2, int? lineDegree3, int? lineDegree4, int? lineDegree5)
