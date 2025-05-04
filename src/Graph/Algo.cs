@@ -1,5 +1,7 @@
 using System.Drawing;
 using Detection_Yolo;
+using Linienverfolgung;
+
 namespace PREN_Roboter.Graph;
 
 public class Algo
@@ -13,7 +15,7 @@ public class Algo
     private List<Node> allNodes = new List<Node>();
     private List<Node> visitedNodes = new List<Node>();
     
-    // private StepperMotor stepperMotor = new StepperMotor();
+    //private StepperMotor stepperMotor = new StepperMotor();
 
     public Algo(EnumDirection direction, EnumEndPoint endPoint)
     {
@@ -35,27 +37,50 @@ public class Algo
 
     public async Task goToNextPoint()
     {
-        Node nextNode = new Node();
-        int selectetDegree = getBestLine();
-        
-        Line selectetLine = currentNode.getLineByKey(selectetDegree);
-        if (selectetLine == null)
-            throw new InvalidOperationException("No line found for the given degree");
-        
-        selectetLine.setEndPoint(nextNode.getId());
-        
-        // stepperMotor.rotate((selectetDegree + this.degree) % 360);
-        // ToDo: Linienverfolgung bis zum Nächsten Punkt
-        
-        
-        Line lineForBack = selectetLine.getCopyOfLine();
-        lineForBack.setStartPoint(nextNode.getId());
-        lineForBack.setEndPoint(currentNode.getId());
-        this.currentNode = nextNode;
-        this.currentNode.addLine((selectetDegree + 180) % 360, lineForBack);
-        this.degree = (selectetDegree + 180) % 360;
-        await nodeAnalyser();
-        visitedNodes.Add(currentNode);
+        while (true)
+        {
+            Node nextNode = new Node();
+            int selectetDegree = getBestLine();
+
+            Line selectetLine = currentNode.getLineByKey(selectetDegree);
+            if (selectetLine == null)
+                throw new InvalidOperationException("No line found for the given degree");
+
+            selectetLine.setEndPoint(nextNode.getId());
+
+            // stepperMotor.rotate((selectetDegree + this.degree) % 360);
+            // ToDo: Linienverfolgung bis zum Nächsten Punkt
+
+            if (nextNode.getId() > 1)
+            {
+                //ToDo: Usprobiere
+                // Kamera runter
+                //stepperMotor.Rückwärts();
+                // Foto machen
+                // Kamera hoch
+                //stepperMotor.Vorwärts();
+                Console.WriteLine("Foto gemacht");
+                
+                // ToDo: Yolo
+                EnumEndPoint detectedEndPoint = EnumEndPoint.a;
+                this.currentNode.setEndPoint(detectedEndPoint);
+                
+                if(this.endPoint == detectedEndPoint)
+                {
+                    Console.WriteLine("Ziel erreicht");
+                    return;
+                }
+            }
+
+            Line lineForBack = selectetLine.getCopyOfLine();
+            lineForBack.setStartPoint(nextNode.getId());
+            lineForBack.setEndPoint(currentNode.getId());
+            this.currentNode = nextNode;
+            this.currentNode.addLine((selectetDegree + 180) % 360, lineForBack);
+            this.degree = (selectetDegree + 180) % 360;
+            await nodeAnalyser();
+            visitedNodes.Add(currentNode);
+        }
     }
 
     private int getBestLine()

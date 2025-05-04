@@ -82,6 +82,43 @@ def camera_thread():
 # Thread starten
 Thread(target=camera_thread, daemon=True).start()
 
+from flask import request  # ergänzen falls nicht vorhanden
+
+@app.route('/detect_image', methods=['POST'])
+def detect_image():
+    if 'image' not in request.files:
+        return jsonify({"error": "Kein Bild hochgeladen"}), 400
+
+    file = request.files['image']
+    if file.filename == '':
+        return jsonify({"error": "Leerer Dateiname"}), 400
+
+    try:
+        img = Image.open(file.stream).convert('RGB')
+        frame = np.array(img)
+
+        results = model(frame, verbose=False, conf=0.5)
+
+        object_list = []
+        for box in results[0].boxes:
+            object_list.append({
+                "label": results[0].names[int(box.cls)],
+                "confidence": float(box.conf),
+                "x1": float(box.xyxy[0][0]),
+                "y1": float(box.xyxy[0][1]),
+                "x2": float(box.xyxy[0][2]),
+                "y2": float(box.xyxy[0][3])
+            })
+
+        # Optional: Bild speichern
+        save_image(frame, detection=True)
+
+        return jsonify({"data": {"objects": object_list}})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    
+    
+
 @app.route('/detect', methods=['GET'])
 def detect():
     if not camera_active:
