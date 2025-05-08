@@ -5,6 +5,7 @@ using System.Reflection.Metadata.Ecma335;
 using System.Runtime.CompilerServices;
 using Detection_Yolo;
 using Init_Gpio;
+using Linienverfolgung;
 using PREN_Roboter.Graph;
 using PREN_Roboter.Util;
 
@@ -15,7 +16,14 @@ public static class Program
 {
     public static async Task Main(string[] args)
     {
-        
+        InitGPIO.Initialize();
+        Console.WriteLine("Drücke eine Taste, falls du für die kalibration bereit bist.");
+        Console.ReadKey();  // Wartet auf eine Tasteneingabe
+
+        I2c.Instance.calibaration(); //Führgrösse für Linienverfolgung wird definiert
+
+        ManagerLineHind.start(); //Fahrzeug fährt an der Linie entlang und verschiebt Hindeerniss
+
         /*
         EnumDirection direction;
         EnumEndPoint endPoint;
@@ -44,8 +52,8 @@ public static class Program
 
         #region Algorithm
 
-        
-            Algo algo = new Algo(EnumDirection.left, EnumEndPoint.a);
+
+        Algo algo = new Algo(EnumDirection.left, EnumEndPoint.a);
 
             await algo.init();
 

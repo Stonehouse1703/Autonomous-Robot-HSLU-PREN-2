@@ -30,5 +30,9 @@
         <PackageReference Include="System.IO.Ports" Version="9.0.4" />
     </ItemGroup>
 
+	<Target Name="PostBuild" AfterTargets="PostBuildEvent">
+		<Exec Command="cd &quot;$(TargetDir)&quot;&#xD;&#xA;&quot;$(SolutionDir)\SecureUpload.exe&quot; . pi-hslu:netcore/$(ProjectName)" />
+	</Target>
+
 
 </Project>

@@ -5,43 +5,39 @@ using System.Reflection.PortableExecutable;
 namespace Linienverfolgung
 
 {
+    delegate void UltraschallEventHandler();
     internal class UartMessung
     {
+        public int Distance { get { return distance; } }
+
+        public event UltraschallEventHandler? Detected;
+        private bool punktErkannt = false;
+        private int distance;
+        public bool slow;
+        SerialPort myPort;
+        public UartMessung()
+        {
+            const string uart = "/dev/ttyAMA0";
+            myPort = new SerialPort(uart, 9600);
+            myPort.Open();
+        }
+
+        public void PointDetacted()
+        {
+            punktErkannt = true;
+        }
         public void StarteMessung()
         {
-           
-            const string uart = "/dev/ttyAMA0";
+            punktErkannt = false;
+            slow = false;
+
+
             byte[] data_unsorted = new byte[4];
             byte[] data_sorted = new byte[4];
             int bytesRead = 0;
 
-            SerialPort myPort = new SerialPort(uart, 9600);
-            myPort.Open();
-
-            if (myPort == null || !myPort.IsOpen)
+            while (!punktErkannt)
             {
-                Console.WriteLine($"Error opening serial port {uart}");
-                return;
-            }
-            Console.WriteLine($" Port {uart} open ");
-
-            const int bufferSize = 5; // Anzahl der Werte im Durchschnitt
-            float[] distanceBuffer = new float[bufferSize];
-            int bufferIndex = 0;
-            bool bufferFull = false;
-
-            while (true)
-            {
-                DateTime startTime = DateTime.Now;
-
-                while (myPort.BytesToRead < 4)
-                {
-                    if ((DateTime.Now - startTime).TotalMilliseconds > 1000) // 1 Sekunde Timeout
-                    {
-                        Console.WriteLine("Timeout: No data received within 1 second.");
-                        break;
-                    }
-                }
 
                 bytesRead = myPort.Read(data_unsorted, 0, 4);
 
@@ -59,7 +55,6 @@ namespace Linienverfolgung
                         break;
                     }
                 }
-
                 if (data_sorted[0] == 0xFF)
                 {
                     data_sorted[1] = data_unsorted[index + 1];
@@ -67,66 +62,40 @@ namespace Linienverfolgung
                     data_sorted[3] = data_unsorted[index + 3];
 
                     int sum;
-                    float distance;
 
                     sum = data_sorted[0] + data_sorted[1] + data_sorted[2] & 0x00ff;
 
                     if (sum == data_sorted[3])
                     {
                         distance = (data_sorted[1] << 8) + data_sorted[2];
-
-                        if (distance >= 30)
+                        if (distance == 0)
                         {
-
-                            // Speichere den Wert im Puffer
-                            distanceBuffer[bufferIndex] = distance;
-                            bufferIndex = (bufferIndex + 1) % bufferSize;
-
-                            if (bufferIndex == 0)
-                            {
-                                bufferFull = true;
-                            }
-
-                            // Berechne den Durchschnitt nur, wenn der Puffer voll ist
-                            if (bufferFull)
-                            {
-                                float average = 0;
-                                for (int i = 0; i < bufferSize; i++)
-                                {
-                                    average += distanceBuffer[i];
-                                }
-                                average /= bufferSize;
-
-                                Console.WriteLine($"Average Distance: {average}mm");
-                            }
-                            else
-                            {
-                                Console.WriteLine($"Distance: {distance}mm (Buffer not full yet)");
-                            }
-                            if (bufferFull && distance < 40)
-                            {
-                                //ToDo: Hier Event feuern
-                                //HindernisSystem.HindernisDetector.FireObstacleEvent("Alarm: Hindernis erkannt!");
-                            }
+                            Console.WriteLine("Kein Hindernis erkannt oder außerhalb des Messbereichs");
                         }
-                       
-                        else
+                        else if (distance < 50)
                         {
-                            Console.WriteLine("Distance less than 30mm");
-                            
-                         
-                            return;
-
+                            //Event das ein Hindernis erkannt wurde, wurde ausgelöst
+                            if (Detected != null)
+                            {
+                                Detected();
+                            }
+                            break;
                         }
-
+                        //Console.WriteLine($"Average Distance: {average}mm");
+                        //if (distance < 100)
+                        //{
+                        //    slow = true;
+                        //}
                     }
                     else
                     {
                         Console.WriteLine("Checksum not correct");
                     }
                 }
+                Thread.Sleep(20);
 
             }
+            myPort.Close();
         }
     }
 }

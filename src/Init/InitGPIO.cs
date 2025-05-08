@@ -5,13 +5,12 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Device.Gpio;
+using Linienverfolgung;
 
 namespace Init_Gpio
 {
     public class InitGPIO
     {
-
-
         public static GpioController gpio = new GpioController();
 
         public  const int GPIO_4 = 4;
@@ -36,7 +35,7 @@ namespace Init_Gpio
         public const int Step_R = 20;
         public const int Reset_stepper = 21;
 
-        public void Initialize()
+        public static void Initialize()
         {
         
            

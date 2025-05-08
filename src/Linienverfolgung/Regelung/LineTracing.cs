@@ -18,13 +18,14 @@ namespace Linienverfolgung
 {
     internal class LineTracing
     {
-        private I2cBus bus;
-        private I2c Multiplexer;
-        private I2c BH1750;
-        public LineTracing() {
-            bus = I2cBus.Create(1);
-            Multiplexer = new I2c(bus, 0x70);
-            BH1750 = new I2c(bus, 0x23);
+        public event PointEventHandler? Detected;
+
+
+        private UartMessung uartMessung;
+        private I2c i2c;                    //Instanz von I2C
+
+        public LineTracing()
+        {
         }
         private enum BH1750Pos
         {
@@ -40,40 +41,26 @@ namespace Linienverfolgung
         {
             fullsteps = 1, halfsteps = 2, QuarterStep = 4, EighthStep = 8
         }
-        object _lock = new object();
 
         //Parameter
-        private volatile int speedRight = 400;  //default Speed
-        private volatile int speedLeft = 400;   //default Speed
+        private int speedRight = 400;  //default Speed
+        private int speedLeft = 400;   //default Speed
         private const int baseSpeed = 400;
         private int[] positionweights = { 0, -3, -2, -1, 0, 1, 2, 3 }; // Gewichtung je nach Sensor
-        private int[] sumweights =      { 0, 1, 1, 1, 0, 1, 1, 1 };
+        private int[] sumweights = { 0, 1, 1, 1, 0, 1, 1, 1 };
         private int Kp = 50;
         private static Resolution resolution = Resolution.QuarterStep;
         private readonly GpioController gpio = InitGPIO.gpio;
-        private int Führgrösse;
         private int[] bh1750Values = new int[8];
-        private volatile bool point = true; //true falls kein Punkt oder Hindernis erreicht
         private object gpioLock = new object();
         private object stepLock = new object();
-
-        //Orientierung
-        private double x = 0;
-        private double y = 0;
-        private double orientation = Math.PI/2; //90° ist Geradeaus
-        private const double Radabstand = 0.200;//Meter
-        private const double RadRadius = 0.025;
-        private const double stepsPerRevolution = 800; //Fullseps = 200, halfsteps =400, quarterSteps=800;
-        private double distancePerStept = (2 * Math.PI * RadRadius) / stepsPerRevolution;
-        private double leftDistance = 0;
-        private double rightDistance = 0;
-        private volatile int leftSteps;
-        private volatile int rightSteps;
-
+        object _lock = new object();
+        private bool hindernisDetected = false;
+        private bool point = false; //true falls kein Punkt oder Hindernis erreicht
         static void DelayMicroseconds(int microseconds)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            
+
             long ticks = microseconds * (System.Diagnostics.Stopwatch.Frequency / 1_000_000);
 
             while (sw.ElapsedTicks < ticks) { }
@@ -116,121 +103,88 @@ namespace Linienverfolgung
         }
         private void MoveRight()
         {
-            while (Point)
-            { 
+            while (!point && !hindernisDetected)
+            {
                 SetSafePin(InitGPIO.Step_L, PinValue.High);
-                DelayMicroseconds(SpeedRight);
+                DelayMicroseconds(speedRight);
                 SetSafePin(InitGPIO.Step_L, PinValue.Low);
-                DelayMicroseconds(SpeedLeft);
-                rightSteps +=  1;
+                DelayMicroseconds(speedLeft);
             }
         }
         private void MoveLeft()
         {
-            while (Point)
+            while (!point && !hindernisDetected)
             {
                 SetSafePin(InitGPIO.Step_R, PinValue.High);
                 DelayMicroseconds(speedLeft);
                 SetSafePin(InitGPIO.Step_R, PinValue.Low);
                 DelayMicroseconds(speedLeft);
-                leftSteps +=  1;
             }
-
-        }
-        private void Calibration()
-        {
-            int initFloor;
-            Multiplexer.ChooseChannel((byte)BH1750Pos.all);
-            BH1750.WriteBh1750(0x13, 20);
-            Multiplexer.ChooseChannel((byte)BH1750Pos.Center);
-            bh1750Values[(int)Bh1750Array.Center] = BH1750.ReadBH1750();
-            Console.WriteLine($"Der Initialisierungswert der Linie lautet {bh1750Values[(int)Bh1750Array.Center]}");
-
-            Multiplexer.ChooseChannel((byte)BH1750Pos.LeftDown);
-            bh1750Values[(int)Bh1750Array.LeftDown] = BH1750.ReadBH1750();
-            Multiplexer.ChooseChannel((byte)BH1750Pos.RightDown);
-            bh1750Values[(int)Bh1750Array.RightDown] = BH1750.ReadBH1750();
-
-            initFloor = (bh1750Values[(int)Bh1750Array.RightDown] + bh1750Values[(int)Bh1750Array.LeftDown]) / 2;
-
-            Console.WriteLine($"Der Helligkeitswert des Boden lautet {bh1750Values[(int)Bh1750Array.LeftDown]}");
-
-            Führgrösse = (bh1750Values[(int)Bh1750Array.Center] + initFloor) / 4; //Führgrösse
-            Console.WriteLine($"Die Führgrösse lautet {Führgrösse}");
-
         }
         private void Control()
         {
-
+            int slowDistance = 200;       //Distanz ab wann das Fahrzeug langsamer fahren soll
+            int slowFactor = 10;          // Faktor wie fest abgebremst werden soll
+            double slow;                   //Wie fest effektiv gebremst wird
             long weightedSum = 0;
             long total = 0;
             float correction = 0;
             float position = 0;
             bool lineDetected = false;
-            point = true;
+            point = false;
+            hindernisDetected = false;
 
-            //Vorwärts fahren
-            gpio.Write(InitGPIO.DIR_L, PinValue.High);
-            gpio.Write(InitGPIO.DIR_R, PinValue.Low);
-            SetResolution(resolution);
+            i2c.ChooseChannel((byte)BH1750Pos.all); // Alle Helligkeitssensoren messen
+            i2c.WriteBh1750(0x13, 20);
 
-            //Befehl zum messen
-            Multiplexer.ChooseChannel((byte)BH1750Pos.all);
-            BH1750.WriteBh1750(0x13, 20);
-
-            Thread threadLeft = new Thread(MoveLeft);        //Task für Motor links und rechts
-            threadLeft.IsBackground = true;
-            threadLeft.Priority = ThreadPriority.Normal;
-            threadLeft.Start();
-
-            Thread threadRight = new Thread(MoveRight);
-            threadRight.IsBackground = true;
-            threadRight.Priority = ThreadPriority.Normal;
-            threadRight.Start();
-
-
-            while (Point)
+            while (!point && !hindernisDetected)
             {
-                
+                if (uartMessung.slow == true)
+                {
+                    SetResolution(Resolution.EighthStep);
+                }
                 // Misst alle Sensorwerte und passt sie an
-                Multiplexer.ChooseChannel((byte)BH1750Pos.Front);
-                bh1750Values[(int)Bh1750Array.Front] = BH1750.ReadBH1750();
-                Multiplexer.ChooseChannel((byte)BH1750Pos.RightUp);
-                bh1750Values[(int)Bh1750Array.RightUp] = BH1750.ReadBH1750();
-                Multiplexer.ChooseChannel((byte)BH1750Pos.RightDown);
-                bh1750Values[(int)Bh1750Array.RightDown] = BH1750.ReadBH1750();
-                Multiplexer.ChooseChannel((byte)BH1750Pos.ControlRight);
-                bh1750Values[(int)Bh1750Array.ControlRight] = BH1750.ReadBH1750();
-                Multiplexer.ChooseChannel((byte)BH1750Pos.Center);
-                bh1750Values[(int)Bh1750Array.Center] = BH1750.ReadBH1750();
-                Multiplexer.ChooseChannel((byte)BH1750Pos.ControlLeft);
-                bh1750Values[(int)Bh1750Array.ControlLeft] = BH1750.ReadBH1750();
-                Multiplexer.ChooseChannel((byte)BH1750Pos.LeftDown);
-                bh1750Values[(int)Bh1750Array.LeftDown] = BH1750.ReadBH1750();
-                Multiplexer.ChooseChannel((byte)BH1750Pos.LeftUp);
-                bh1750Values[(int)Bh1750Array.LeftUp] = BH1750.ReadBH1750();
-
+                i2c.ChooseChannel((byte)BH1750Pos.Front);
+                bh1750Values[(int)Bh1750Array.Front] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.RightUp);
+                bh1750Values[(int)Bh1750Array.RightUp] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.RightDown);
+                bh1750Values[(int)Bh1750Array.RightDown] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.ControlRight);
+                bh1750Values[(int)Bh1750Array.ControlRight] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.Center);
+                bh1750Values[(int)Bh1750Array.Center] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.ControlLeft);
+                bh1750Values[(int)Bh1750Array.ControlLeft] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.LeftDown);
+                bh1750Values[(int)Bh1750Array.LeftDown] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.LeftUp);
+                bh1750Values[(int)Bh1750Array.LeftUp] = i2c.ReadBH1750();
 
                 //Überprüft ob sich ein Sensor auf der Linie befindet
                 lineDetected = false;
                 foreach (Bh1750Array array in Enum.GetValues(typeof(Bh1750Array)))
                 {
-                    //Console.WriteLine($"Der Helligkeitswert von {array} lautet {bh1750Values[(int)array]}."); //---------------------------------------------------------
-                    if (bh1750Values[(int)array] > Führgrösse)
+                    //Console.WriteLine($"Der Helligkeitswert von {array} lautet {bh1750Values[(int)array]}."); 
+                    if (bh1750Values[(int)array] > i2c.Führgrösse)
                     {
                         lineDetected = true;
                         break;
                     }
                 }
                 //Überprüft ob ein Punkt wurde
-                if ((bh1750Values[(int)Bh1750Array.LeftDown] >= Führgrösse) && (bh1750Values[(int)Bh1750Array.RightDown] > Führgrösse) ||
-                    (bh1750Values[(int)Bh1750Array.LeftUp] >= Führgrösse) && (bh1750Values[(int)Bh1750Array.ControlLeft] > Führgrösse) ||
-                     (bh1750Values[(int)Bh1750Array.RightUp] >= Führgrösse) && (bh1750Values[(int)Bh1750Array.ControlRight] > Führgrösse))
+                if ((bh1750Values[(int)Bh1750Array.LeftDown] >= i2c.Führgrösse) && (bh1750Values[(int)Bh1750Array.RightDown] > i2c.Führgrösse) ||
+                    (bh1750Values[(int)Bh1750Array.LeftUp] >= i2c.Führgrösse) && (bh1750Values[(int)Bh1750Array.ControlLeft] > i2c.Führgrösse) ||
+                     (bh1750Values[(int)Bh1750Array.RightUp] >= i2c.Führgrösse) && (bh1750Values[(int)Bh1750Array.ControlRight] > i2c.Führgrösse))
                 {
                     Console.WriteLine("Punkt oder Hindernis erreicht");
                     gpio.Write(InitGPIO.DIR_L, PinValue.Low);
                     gpio.Write(InitGPIO.DIR_R, PinValue.Low);
-                    point = false;
+                    point = true;
+                    if (Detected != null) //Event point detected wird ausgeführt
+                    {
+                        Detected();
+                    }
                 }
                 else if (lineDetected == true)
                 {
@@ -246,70 +200,72 @@ namespace Linienverfolgung
  * position = negativ Linie ist Rechts
  * position = positiv Linie ist Links
  */
+                    position = (float)weightedSum / total;
 
-                    position = (float) weightedSum/total;
-                    Console.WriteLine($"Die Position lautet {position}."); //---------------------------------------------------------
-                    correction = Kp * position;
-                    speedRight = baseSpeed + (int)correction;
-                    speedLeft = baseSpeed - (int)correction;
-                    //Console.WriteLine($"Speed Rechts ist {speedRight}, Speed Links ist {speedLeft}"); //---------------------------------------------------------
+                    if (uartMessung.Distance < slowDistance)
+                    {
+                        slow = (slowDistance - uartMessung.Distance) / slowFactor;
+                        correction = Kp * position;
+
+                        speedRight = baseSpeed + (int)correction + (int)slow;
+                        speedLeft = baseSpeed - (int)correction + (int)slow;
+                    }
+                    else
+                    {
+                        correction = Kp * position;
+                        speedRight = baseSpeed + (int)correction;
+                        speedLeft = baseSpeed - (int)correction;
+                    }
                 }
-                Orientation();
-                Thread.Sleep(5); //-------------------------------------------------------------------------------------------------------
+                Thread.Sleep(20);
             }
+            i2c.ChooseChannel((byte)BH1750Pos.all); // Alle Helligkeitssensoren messen
+            i2c.WriteBh1750(0x0, 1); // Schaltet alle Sensoren in den PowerDown modus
         }
-
-        public void Start()
+        public bool Start()
         {
-            Thread threadControl = new Thread(Control);
-            threadControl.IsBackground = false;
-            threadControl.Priority = ThreadPriority.Highest;
+            i2c = I2c.Instance;
+            uartMessung = new UartMessung();
+            // Ultraschallsensor Hinderniserkannt Event abbonieren
+            uartMessung.Detected += HindernisDetected;
+            // Punkt erkannt von Hindernis abboniert
+            Detected += uartMessung.PointDetacted;
+
+            Thread threadUltraschall = new Thread(uartMessung.StarteMessung);  //Thread für Sensormessung
+            threadUltraschall.Priority = ThreadPriority.Highest;
+            threadUltraschall.Start();
+
+            Thread threadControl = new Thread(Control);                         //Thread für Regelung
+            threadControl.Priority = ThreadPriority.AboveNormal;
             threadControl.Start();
-            Console.WriteLine("Thread Control wurde erstellt");
-        }
-        private void Orientation() 
-        {
-            lock (stepLock)
+
+
+            gpio.Write(InitGPIO.DIR_L, PinValue.High);                          //Vorwärts fahren
+            gpio.Write(InitGPIO.DIR_R, PinValue.Low);
+            SetResolution(resolution);
+
+            Thread threadLeft = new Thread(MoveLeft);                           //Thread für Motor links 
+            threadLeft.Priority = ThreadPriority.Normal;
+            threadLeft.Start();
+
+            Thread threadRight = new Thread(MoveRight);                         // Thread für Motor rechts
+            threadRight.Priority = ThreadPriority.Normal;
+            threadRight.Start();
+
+            threadControl.Join();   //thread werden beendet sobald ein Punkt oder Linie erkannt wird
+            threadLeft.Join();
+            threadRight.Join();
+            threadUltraschall.Join();
+
+            if (hindernisDetected)  //Falls eine Pylone erkennt wird muss er zurückfahren
             {
-                double deltaDistance;
-                double deltaAngle;
-                double orientationDeg;
-
-                leftDistance = leftSteps * distancePerStept;
-                rightDistance = rightSteps * distancePerStept;
-                deltaDistance = (rightDistance + leftDistance) / 2;
-                deltaAngle = (rightDistance - leftDistance) / Radabstand; // in Radiant
-
-
-                x += deltaDistance * Math.Cos(orientation);
-                y += deltaDistance * Math.Sin(orientation);
-                orientation += deltaAngle;
-
-                orientation = orientation % (2 * Math.PI); // normieren zweischen 0 und 2pi
-                if (orientation < 0)
-                    orientation += 2 * Math.PI;
-
-
-                orientationDeg = orientation * 360 / (2 * Math.PI);
-                Console.WriteLine($"x:{x} , y:{y} , Ausrichtung:{orientationDeg}");
-
-                leftSteps = 0;
-                rightSteps = 0;
+                return true;
             }
+            else { return false; }
         }
-
-        //Getter/Setter
-        public bool Point
+        public void HindernisDetected()
         {
-            get { return point; }
-        }
-        private int SpeedRight
-        {
-            get { return speedRight; }
-        }
-        private int SpeedLeft {
-            get { return speedLeft; }
-
+            hindernisDetected = true;
         }
     }
-}   
+}

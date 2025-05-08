@@ -13,7 +13,6 @@ namespace Linienverfolgung
         private readonly Heben heben;
         private readonly Hubmagnet hubmagnet;
         private readonly StepperMotor stepperMotor;
-
         private readonly GpioController gpio = InitGPIO.gpio;
 
         public HindernisManager()
@@ -23,32 +22,32 @@ namespace Linienverfolgung
             stepperMotor = new StepperMotor();
         }
 
-        public void Hindernis()
+        public void Hindernis() //Zum fahrren folgendes MItgeben: 1. Anzahl Schritte 2. Schrittauflösung 3. kürzeste Pausenzeit in mS z.B. 1
         {
+            // gibt true zurück sobald das Programm fertig ist mit dem Hindernis erkennen.
             Console.WriteLine("Hindernisbewältigung gestartet...");
-            Thread.Sleep(1000);
-            //heben.HebeBisOben();
-           
-            stepperMotor.Vorwärts(400, 1,1);
-            Thread.Sleep(1000);
+            heben.SenkenBisUnten();
+            heben.HebeBisOben();
+            stepperMotor.Vorwärts(85, 4, 400);
+            // heben.HebeBisOben();
+
             hubmagnet.Rückstellen();
             heben.SenkenBisUnten();
             hubmagnet.Ausstossen();
             Thread.Sleep(1000);
-
             heben.HebeBisOben();
-            stepperMotor.Drehen(180,2,1); //Jeweisl Winkel
-            Thread.Sleep(1000);
-            stepperMotor.Rückwärts(200,2,1);
+            stepperMotor.Drehen(180, 4, 400); //Jeweils Winkel statt Schritte
+
+            stepperMotor.Rückwärts(200, 4, 400);
             heben.SenkenBisUnten();
             hubmagnet.Rückstellen();
-            Thread.Sleep(1000);
 
-           heben.HebeBisOben();
-           hubmagnet.Ausstossen();
-           stepperMotor.Rückwärts(250,2,1); //Parameter fertig
-            Thread.Sleep(1000);
-            stepperMotor.Drehen(180,2,1);  //Jeweils WInkel
+
+            heben.HebeBisOben();
+            hubmagnet.Ausstossen();
+            stepperMotor.Rückwärts(250, 4, 400);
+
+            stepperMotor.Drehen(180, 4, 400);  //Jeweils Winkel statt Schritte
             heben.SenkenBisUnten();
             Console.WriteLine("Hindernisbewältigung abgeschlossen.");
         }
