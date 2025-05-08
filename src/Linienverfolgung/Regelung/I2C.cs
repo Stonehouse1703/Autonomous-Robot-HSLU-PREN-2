@@ -41,7 +41,7 @@ namespace Linienverfolgung
         public void WriteBh1750(byte Messmodus, int Messzeit)
         {
             /*only use with BH1750*/
-            BH1750.WriteByte(Messmodus);  // Messmodus einstellen 0x13 L-Resolution 0x10 H-Resolution 
+            BH1750.WriteByte(Messmodus);  // Messmodus einstellen 0x13 L-Resolution 0x10 H-Resolution 0x23 oneTime lowResolution
             Thread.Sleep(Messzeit);          // Messzeit 16ms l-Resolution  120ms H-Resolution
         }
 

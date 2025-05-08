@@ -16,16 +16,17 @@ using Init_Gpio;
 
 namespace Linienverfolgung
 {
+    delegate void PointEventHandler();
     internal class LineTracing
     {
         public event PointEventHandler? Detected;
-
-
-        private UartMessung uartMessung;
+        private UartMessung uartMessung; //evt in der Funktion start definieren
         private I2c i2c;                    //Instanz von I2C
 
         public LineTracing()
         {
+            this.uartMessung = new UartMessung();
+            this.i2c = I2c.Instance;
         }
         private enum BH1750Pos
         {
@@ -224,8 +225,6 @@ namespace Linienverfolgung
         }
         public bool Start()
         {
-            i2c = I2c.Instance;
-            uartMessung = new UartMessung();
             // Ultraschallsensor Hinderniserkannt Event abbonieren
             uartMessung.Detected += HindernisDetected;
             // Punkt erkannt von Hindernis abboniert
