@@ -28,26 +28,27 @@ namespace Linienverfolgung
             Console.WriteLine("Hindernisbewältigung gestartet...");
             heben.SenkenBisUnten();
             heben.HebeBisOben();
-            stepperMotor.Vorwärts(85, 4, 400);
+            stepperMotor.Vorwärts(85, 4, 800);
             // heben.HebeBisOben();
 
             hubmagnet.Rückstellen();
             heben.SenkenBisUnten();
             hubmagnet.Ausstossen();
             Thread.Sleep(1000);
-            heben.HebeBisOben();
-            stepperMotor.Drehen(180, 4, 400); //Jeweils Winkel statt Schritte
+            heben.Hindernisheben();
+            stepperMotor.DrehenRechts(180, 4, 400); //Jeweils Winkel statt Schritte
 
-            stepperMotor.Rückwärts(200, 4, 400);
+            stepperMotor.Rückwärts(300, 4, 400);
             heben.SenkenBisUnten();
             hubmagnet.Rückstellen();
+            Thread.Sleep(1000);
 
 
             heben.HebeBisOben();
             hubmagnet.Ausstossen();
-            stepperMotor.Rückwärts(250, 4, 400);
+            stepperMotor.Rückwärts(100, 4, 400);
 
-            stepperMotor.Drehen(180, 4, 400);  //Jeweils Winkel statt Schritte
+            stepperMotor.DrehenLinks(180, 4, 400);  //Jeweils Winkel statt Schritte
             heben.SenkenBisUnten();
             Console.WriteLine("Hindernisbewältigung abgeschlossen.");
         }

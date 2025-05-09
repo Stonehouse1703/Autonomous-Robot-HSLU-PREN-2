@@ -21,13 +21,8 @@ namespace Linienverfolgung
     {
         public event PointEventHandler? Detected;
         private UartMessung uartMessung; //evt in der Funktion start definieren
-        private I2c i2c;                    //Instanz von I2C
+        private I2c i2c = I2c.Instance;                    //Instanz von I2C
 
-        public LineTracing()
-        {
-            this.uartMessung = new UartMessung();
-            this.i2c = I2c.Instance;
-        }
         private enum BH1750Pos
         {
             Front = 0b_0000_0001, RightUp = 0b_0000_0010, RightDown = 0b_0000_0100,
@@ -205,7 +200,7 @@ namespace Linienverfolgung
 
                     if (uartMessung.Distance < slowDistance)
                     {
-                        slow = (slowDistance - uartMessung.Distance) / slowFactor;
+                        slow = (slowDistance - uartMessung.Distance) * slowFactor;
                         correction = Kp * position;
 
                         speedRight = baseSpeed + (int)correction + (int)slow;
@@ -220,11 +215,12 @@ namespace Linienverfolgung
                 }
                 Thread.Sleep(20);
             }
-            i2c.ChooseChannel((byte)BH1750Pos.all); // Alle Helligkeitssensoren messen
+            i2c.ChooseChannel((byte)BH1750Pos.all); // Alle Helligkeitssensoren auswählen
             i2c.WriteBh1750(0x0, 1); // Schaltet alle Sensoren in den PowerDown modus
         }
         public bool Start()
         {
+            uartMessung = new UartMessung();
             // Ultraschallsensor Hinderniserkannt Event abbonieren
             uartMessung.Detected += HindernisDetected;
             // Punkt erkannt von Hindernis abboniert

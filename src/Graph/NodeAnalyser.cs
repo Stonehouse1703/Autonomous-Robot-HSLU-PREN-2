@@ -19,7 +19,7 @@ public class NodeAnalyser
     private int currentDegree;
     private int stepsTaken;
     private int totalSteps;
-    //private StepperMotor steppermotor = new StepperMotor();
+    private StepperMotor steppermotor = new StepperMotor();
     private I2c i2c;
 
     public NodeAnalyser(int startDegree)
@@ -42,10 +42,13 @@ public class NodeAnalyser
             if (lineDetected() && !IsWithinTolerance(currentDegree, startDegree))
             {
                 int detectedAt = currentDegree;
-                step(); 
+                for (int i = 0; i <=3; i++)
+                {
+                    step();
+                }     
                 return detectedAt;
             }
-            step(); 
+            step();
         }
 
         // 360° erreicht, keine weitere Linie
@@ -54,7 +57,8 @@ public class NodeAnalyser
 
     private void step()
     {
-        //steppermotor.rotate(ROTATION_STEP);
+        
+        steppermotor.DrehenRechts(ROTATION_STEP,4,400);
         currentDegree = (currentDegree + ROTATION_STEP) % 360;
         stepsTaken++;
     }

@@ -34,8 +34,7 @@ namespace Linienverfolgung
             FühreSchritteAus(calculatetSteps, delayMin);
             setSteps(0, 1);
         }
-
-        public void Drehen(int winkel, int resolution, int delayMin)
+        public void DrehenRechts(int winkel, int resolution, int top_speed)
         {
             const double spurweite_cm = 20;
             const double raddurchmesser_cm = 4.9;
@@ -48,15 +47,30 @@ namespace Linienverfolgung
             Console.WriteLine($"Drehe um {winkel}°, Schritte: {steps}");
             gpio.Write(InitGPIO.DIR_L, PinValue.High);
             gpio.Write(InitGPIO.DIR_R, PinValue.High);
-            FühreSchritteAus(steps, delayMin);
-            setSteps(0, 1);
+            FühreSchritteAus(steps, top_speed);
+        }
+
+        public void DrehenLinks(int winkel, int resolution, int top_speed)
+        {
+            const double spurweite_cm = 20;
+            const double raddurchmesser_cm = 4.9;
+            const int schritteProUmdrehung = 200;
+
+            double radUmdrehungen = (winkel * spurweite_cm) / (360.0 * raddurchmesser_cm);
+            int steps = (int)(radUmdrehungen * schritteProUmdrehung);
+
+            steps = setSteps(steps, resolution);
+            Console.WriteLine($"Drehe um {winkel}°, Schritte: {steps}");
+            gpio.Write(InitGPIO.DIR_L, PinValue.Low);
+            gpio.Write(InitGPIO.DIR_R, PinValue.Low);
+            FühreSchritteAus(steps, top_speed);
         }
 
         private void FühreSchritteAus(int steps, int delayMin)
         {
             int stepsBremsen = 200;
-            int delayMax = 4000;
-            double k = 5; // Anstiegsgeschwindigkeit
+            int delayMax = 1000;
+            double k = 10; // Anstiegsgeschwindigkeit
             int stepsCount = 0;
 
 

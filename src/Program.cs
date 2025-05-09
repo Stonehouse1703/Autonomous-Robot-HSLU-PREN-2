@@ -19,9 +19,7 @@ public static class Program
         InitGPIO.Initialize();
         Console.WriteLine("Drücke eine Taste, falls du für die kalibration bereit bist.");
         Console.ReadKey();  // Wartet auf eine Tasteneingabe
-
         I2c.Instance.calibaration(); //Führgrösse für Linienverfolgung wird definiert
-
         ManagerLineHind.start(); //Fahrzeug fährt an der Linie entlang und verschiebt Hindeerniss
 
         /*
@@ -53,13 +51,13 @@ public static class Program
         #region Algorithm
 
 
-        Algo algo = new Algo(EnumDirection.left, EnumEndPoint.a);
+        //Algo algo = new Algo(EnumDirection.left, EnumEndPoint.a);
 
-            await algo.init();
+        //await algo.init();
 
-            await algo.goToNextPoint();
-            
-            Console.WriteLine(algo.ToString());
+        //await algo.goToNextPoint();
+
+        //Console.WriteLine(algo.ToString());
         #endregion
     }
 }
