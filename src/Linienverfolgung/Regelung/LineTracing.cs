@@ -135,10 +135,10 @@ namespace Linienverfolgung
 
             while (!point && !hindernisDetected)
             {
-                if (uartMessung.slow == true)
-                {
-                    SetResolution(Resolution.EighthStep);
-                }
+                //if (uartMessung.slow == true)
+                //{
+                //    SetResolution(Resolution.EighthStep);
+                //}
                 // Misst alle Sensorwerte und passt sie an
                 i2c.ChooseChannel((byte)BH1750Pos.Front);
                 bh1750Values[(int)Bh1750Array.Front] = i2c.ReadBH1750();
@@ -169,9 +169,9 @@ namespace Linienverfolgung
                     }
                 }
                 //Überprüft ob ein Punkt wurde
-                if ((bh1750Values[(int)Bh1750Array.LeftDown] >= i2c.Führgrösse) && (bh1750Values[(int)Bh1750Array.RightDown] > i2c.Führgrösse) ||
-                    (bh1750Values[(int)Bh1750Array.LeftUp] >= i2c.Führgrösse) && (bh1750Values[(int)Bh1750Array.ControlLeft] > i2c.Führgrösse) ||
-                     (bh1750Values[(int)Bh1750Array.RightUp] >= i2c.Führgrösse) && (bh1750Values[(int)Bh1750Array.ControlRight] > i2c.Führgrösse))
+                if ((bh1750Values[(int)Bh1750Array.LeftDown] >= i2c.Führgrösse) && 
+                    (bh1750Values[(int)Bh1750Array.RightDown] > i2c.Führgrösse) &&
+                    (bh1750Values[(int)Bh1750Array.Center] > i2c.Führgrösse))
                 {
                     Console.WriteLine("Punkt oder Hindernis erreicht");
                     gpio.Write(InitGPIO.DIR_L, PinValue.Low);
@@ -198,7 +198,7 @@ namespace Linienverfolgung
  */
                     position = (float)weightedSum / total;
 
-                    if (uartMessung.Distance < slowDistance)
+                    if (uartMessung.Distance < slowDistance && uartMessung.Distance !=0)
                     {
                         slow = (slowDistance - uartMessung.Distance) * slowFactor;
                         correction = Kp * position;
