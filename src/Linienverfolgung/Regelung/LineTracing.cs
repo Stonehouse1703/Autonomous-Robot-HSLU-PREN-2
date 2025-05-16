@@ -13,6 +13,7 @@ using System.Drawing;
 using static System.Net.Mime.MediaTypeNames;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 using Init_Gpio;
+using System.Security.Cryptography;
 
 namespace Linienverfolgung
 {
@@ -42,9 +43,10 @@ namespace Linienverfolgung
         private int speedRight = 400;  //default Speed
         private int speedLeft = 400;   //default Speed
         private const int baseSpeed = 400;
-        private int[] positionweights = { 0, -3, -2, -1, 0, 1, 2, 3 }; // Gewichtung je nach Sensor
-        private int[] sumweights = { 0, 1, 1, 1, 0, 1, 1, 1 };
-        private int Kp = 50;
+        private int[] positionweights = { 0, -1, -1, -1, 0, 1, 1, 1 }; // Gewichtung je nach Sensor
+        private int Kp = 100;
+        private int Kd = 50;
+        private int Ki = 0;
         private static Resolution resolution = Resolution.QuarterStep;
         private readonly GpioController gpio = InitGPIO.gpio;
         private int[] bh1750Values = new int[8];
@@ -126,6 +128,9 @@ namespace Linienverfolgung
             long total = 0;
             float correction = 0;
             float position = 0;
+            float derivative = 0;
+            float previousError = 0;
+            float integral = 0;
             bool lineDetected = false;
             point = false;
             hindernisDetected = false;
@@ -189,7 +194,7 @@ namespace Linienverfolgung
                     foreach (Bh1750Array array in Enum.GetValues(typeof(Bh1750Array)))
                     {
                         weightedSum += bh1750Values[(int)array] * positionweights[(int)array];
-                        total += bh1750Values[(int)array] + sumweights[(int)array];
+                        total += bh1750Values[(int)array];
                     }
                     /*
  * position = 0 Linie in der Mitte
@@ -197,23 +202,27 @@ namespace Linienverfolgung
  * position = positiv Linie ist Links
  */
                     position = (float)weightedSum / total;
+                    derivative = position - previousError;
+                    previousError = position;
+                    integral += position;
+                    integral = Math.Clamp(integral, -100, 100);
 
                     if (uartMessung.Distance < slowDistance && uartMessung.Distance !=0)
                     {
                         slow = (slowDistance - uartMessung.Distance) * slowFactor;
-                        correction = Kp * position;
+                        correction = Kp * position + Kd * derivative + Ki * integral;
 
                         speedRight = baseSpeed + (int)correction + (int)slow;
                         speedLeft = baseSpeed - (int)correction + (int)slow;
                     }
                     else
                     {
-                        correction = Kp * position;
+                        correction = Kp * position + Kd * derivative + Ki * integral;
                         speedRight = baseSpeed + (int)correction;
                         speedLeft = baseSpeed - (int)correction;
                     }
                 }
-                Thread.Sleep(20);
+                Thread.Sleep(16);
             }
             i2c.ChooseChannel((byte)BH1750Pos.all); // Alle Helligkeitssensoren auswählen
             i2c.WriteBh1750(0x0, 1); // Schaltet alle Sensoren in den PowerDown modus

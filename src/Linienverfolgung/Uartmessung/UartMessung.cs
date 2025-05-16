@@ -13,7 +13,7 @@ namespace Linienverfolgung
         public event UltraschallEventHandler? Detected;
         private bool punktErkannt = false;
         private int distance;
-        public bool slow;
+        //public bool slow;
         SerialPort myPort;
         public UartMessung()
         {
@@ -29,7 +29,7 @@ namespace Linienverfolgung
         public void StarteMessung()
         {
             punktErkannt = false;
-            slow = false;
+            //slow = false;
 
 
             byte[] data_unsorted = new byte[4];
