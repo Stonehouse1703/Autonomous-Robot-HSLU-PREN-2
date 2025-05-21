@@ -55,13 +55,16 @@ namespace Linienverfolgung
         public void calibaration()
         {
             int initFloor;
+            int initLinie;
             int[] bh1750Values = new int[8];
 
             ChooseChannel((byte)BH1750Pos.all);
             WriteBh1750(0x13, 20);
             ChooseChannel((byte)BH1750Pos.Center);
             bh1750Values[(int)Bh1750Array.Center] = ReadBH1750();
-            Console.WriteLine($"Der Initialisierungswert der Linie lautet {bh1750Values[(int)Bh1750Array.Center]}");
+            ChooseChannel((byte)BH1750Pos.Front);
+            bh1750Values[(int)Bh1750Array.Front] = ReadBH1750();
+
 
             ChooseChannel((byte)BH1750Pos.LeftDown);
             bh1750Values[(int)Bh1750Array.LeftDown] = ReadBH1750();
@@ -69,13 +72,16 @@ namespace Linienverfolgung
             bh1750Values[(int)Bh1750Array.RightDown] = ReadBH1750();
 
             initFloor = (bh1750Values[(int)Bh1750Array.RightDown] + bh1750Values[(int)Bh1750Array.LeftDown]) / 2;
+            initLinie = (bh1750Values[(int)Bh1750Array.Center] + bh1750Values[(int)Bh1750Array.Front]) / 2;
 
-            Console.WriteLine($"Der Helligkeitswert des Boden lautet {bh1750Values[(int)Bh1750Array.LeftDown]}");
 
-            Führgrösse = (bh1750Values[(int)Bh1750Array.Center] + initFloor) / 2; //Führgrösse
+            Führgrösse = (initLinie + initFloor) / 2; //für Punkterkennung
+            Regelgrösse = (initLinie + initFloor) / 4; //für Linienerkennung
             Console.WriteLine($"Die Führgrösse lautet {Führgrösse}");
+            Console.WriteLine($"Die Regelgrösse lautet {Regelgrösse}");
         }
         public static I2c Instance { get; } = new I2c();
         public int Führgrösse { get; private set; }
+        public int Regelgrösse { get; private set; }
     }
 }
