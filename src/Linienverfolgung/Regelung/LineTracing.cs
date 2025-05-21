@@ -24,6 +24,7 @@ namespace Linienverfolgung
         public event PointEventHandler? Detected;
         private UartMessung uartMessung; //evt in der Funktion start definieren
         private I2c i2c = I2c.Instance;                    //Instanz von I2C
+        private StepperMotor steppermotor = new StepperMotor();
 
         private enum BH1750Pos
         {
@@ -119,12 +120,12 @@ namespace Linienverfolgung
         {
             //Regel Parameter
             const int baseSpeed = 400;
-            int minValue = 200; // maximum Speed
+            int minValue = 250; // maximum Speed
             int maxValue = 2000; //minimum Speed
             int[] positionweights = { -3, -2, -1, 1, 2, 3 }; // Gewichtung je nach Sensor
-            int Kp = 30;
-            int Kd = 100;
-            int Ki = 1;
+            int Kp = 90;
+            int Kd = 1000;
+            int Ki = 0;
 
             //Rampe Parameter
             int slowDistance = 200;       //Distanz ab wann das Fahrzeug langsamer fahren soll
@@ -178,22 +179,25 @@ namespace Linienverfolgung
                     if (bh1750Values[i] > i2c.Regelgrösse)
                     {
                         lineDetected = true;
-                        break;
                     }
+                    //else
+                    //{
+                    //    bh1750Values[i] = 0;
+                    //}
                 }
                 //Überprüft ob ein Punkt erkannt wurde
                 if ((bh1750Values[(int)Bh1750Array.LeftDown] >= i2c.Führgrösse) && 
                     (bh1750Values[(int)Bh1750Array.RightDown] >= i2c.Führgrösse) &&
                     (bh1750Values[(int)Bh1750Array.Center] >= i2c.Führgrösse))
                 {
-                    Console.WriteLine("Punkt oder Hindernis erreicht");
+                    Console.WriteLine("Punkt erreicht");
                     point = true;
                     if (Detected != null) //Event point detected wird ausgeführt
                     {
                         Detected();
                     }
                 }
-                else if (lineDetected == true)
+                else if (lineDetected == true )
                 {
                     weightedSum = 0;
                     total = 0;
@@ -209,9 +213,12 @@ namespace Linienverfolgung
                     */
                     position = (float)weightedSum / total;
                     derivative = position - previousPosition;
-                    correction = Kp * position + Kd * derivative;
-                    previousPosition = position;
                     integral += position;
+
+                    correction = Kp * position + Kd * derivative;
+                    
+                    previousPosition = position;
+
 
                     integral = Math.Clamp(integral, -100, 100);
                     

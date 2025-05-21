@@ -76,7 +76,7 @@ namespace Linienverfolgung
 
 
             Führgrösse = (initLinie + initFloor) / 2; //für Punkterkennung
-            Regelgrösse = (initLinie + initFloor) / 4; //für Linienerkennung
+            Regelgrösse = (initLinie + initFloor) / 3; //für Linienerkennung
             Console.WriteLine($"Die Führgrösse lautet {Führgrösse}");
             Console.WriteLine($"Die Regelgrösse lautet {Regelgrösse}");
         }
