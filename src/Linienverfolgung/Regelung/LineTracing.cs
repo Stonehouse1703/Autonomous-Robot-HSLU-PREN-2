@@ -42,8 +42,8 @@ namespace Linienverfolgung
         }
 
         //Parameter
-        private int speedRight = 400;  //default Speed
-        private int speedLeft = 400;   //default Speed
+        private int speedRight = 2000;  //default Speed
+        private int speedLeft = 2000;   //default Speed
         private static Resolution resolution = Resolution.QuarterStep;
         private readonly GpioController gpio = InitGPIO.gpio;
         private object gpioLock = new object();
@@ -130,13 +130,12 @@ namespace Linienverfolgung
             //Rampe Parameter
             int slowDistance = 200;       //Distanz ab wann das Fahrzeug langsamer fahren soll
             int slowFactorUart = 10;          // Faktor wie fest abgebremst werden soll
-            int slowFactorBh1750 = 10;
+            int startFactor = 40;
 
             //Variabeln
             float integral = 0;
             float previousPosition = 0;
             float derivative = 0;
-            int frontPosition = 0;
             double slow = 0;
             int[] bh1750Values = new int[8];
             long weightedSum = 0;
@@ -151,6 +150,28 @@ namespace Linienverfolgung
 
             i2c.ChooseChannel((byte)BH1750Pos.all); // Alle Helligkeitssensoren messen
             i2c.WriteBh1750(0x13, 20);
+
+            //Er startet mit einer Rampe vom Punkt aus
+            while((bh1750Values[(int)Bh1750Array.LeftDown] >= i2c.Führgrösse) &&
+                    (bh1750Values[(int)Bh1750Array.RightDown] >= i2c.Führgrösse) &&
+                    (bh1750Values[(int)Bh1750Array.Center] >= i2c.Führgrösse))
+            {
+                if (speedRight > baseSpeed)
+                {
+                    speedRight -= startFactor;
+                }
+                if (speedLeft > baseSpeed)
+                {
+                    speedLeft -= startFactor;
+                }
+                i2c.ChooseChannel((byte)BH1750Pos.LeftDown);
+                bh1750Values[(int)Bh1750Array.LeftDown] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.RightDown);
+                bh1750Values[(int)Bh1750Array.RightDown] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.Center);
+                bh1750Values[(int)Bh1750Array.Center] = i2c.ReadBH1750();
+                Thread.Sleep(20);
+            }
 
             while (!point && !hindernisDetected)
             {
