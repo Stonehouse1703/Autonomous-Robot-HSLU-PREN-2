@@ -211,7 +211,6 @@ namespace Linienverfolgung
                     (bh1750Values[(int)Bh1750Array.RightDown] >= i2c.Führgrösse) &&
                     (bh1750Values[(int)Bh1750Array.Center] >= i2c.Führgrösse))
                 {
-                    Console.WriteLine("Punkt erreicht");
                     point = true;
                     if (Detected != null) //Event point detected wird ausgeführt
                     {
@@ -242,11 +241,7 @@ namespace Linienverfolgung
 
 
                     integral = Math.Clamp(integral, -100, 100);
-                    
-
-                    Console.WriteLine($"Correction is{correction}");
-
-
+                   
                     if (uartMessung.Distance < slowDistance && uartMessung.Distance != 0)
                     {//wird langsamer sobald eine Hindernis erkennt wird
                         slow = (slowDistance - uartMessung.Distance) * slowFactorUart;
@@ -268,11 +263,11 @@ namespace Linienverfolgung
                     //{
 
                     //}
-                    speedRightBare = baseSpeed + (int)correction + (int)slow;
-                    speedLeftBare = baseSpeed - (int)correction + (int)slow;
+                    speedRightBare = baseSpeed + (int)correction;
+                    speedLeftBare = baseSpeed - (int)correction;
 
-                    speedRight = Math.Clamp(speedRightBare, minValue, maxValue);
-                    speedLeft = Math.Clamp(speedLeftBare, minValue, maxValue);
+                    speedRight = Math.Clamp(speedRightBare, minValue, maxValue) + (int)slow;
+                    speedLeft = Math.Clamp(speedLeftBare, minValue, maxValue) + (int)slow;
                 }
                 Thread.Sleep(16);
             }
