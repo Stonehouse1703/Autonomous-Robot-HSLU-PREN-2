@@ -1,4 +1,4 @@
-﻿from flask import Flask, jsonify
+﻿from flask import Flask, jsonify, request
 from ultralytics import YOLO
 from threading import Thread, Lock
 import subprocess
@@ -10,7 +10,10 @@ import os
 from datetime import datetime
 
 app = Flask(__name__)
-model = YOLO("Resources/best3.pt")
+
+# Modelle laden
+model1 = YOLO("Resources/bestObject.onnx")
+model2 = YOLO("Resources/bestPoint.onnx")
 
 # Globale Variablen
 latest_frame = None
@@ -34,93 +37,34 @@ def save_image(image, detection=False):
 
 def camera_thread():
     global latest_frame, camera_active
+    camera_active = True
 
     while True:
         try:
             cmd = [
-                'libcamera-vid',
-                '--nopreview',
-                '--codec', 'mjpeg',
-                '--output', '-',
-                '--timeout', '0',
-                '--framerate', '20',
+                'libcamera-still',
                 '--width', '1920',
                 '--height', '1080',
-                '--flush'
+                '--timeout', '1',
+                '--output', '-',
+                '--encoding', 'jpeg',
+                '--nopreview'
             ]
+            result = subprocess.run(cmd, capture_output=True, timeout=2)
 
-            with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0) as proc:
-                print("Kamera-Prozess gestartet")
-                camera_active = True
-                jpeg_bytes = b''
+            if result.returncode == 0:
+                jpeg_bytes = result.stdout
+                img = Image.open(BytesIO(jpeg_bytes))
+                frame = np.array(img)
 
-                while True:
-                    chunk = proc.stdout.read(1024)
-                    if not chunk:
-                        break
-
-                    jpeg_bytes += chunk
-                    start = jpeg_bytes.find(b'\xff\xd8')
-                    end = jpeg_bytes.find(b'\xff\xd9')
-
-                    if start != -1 and end != -1:
-                        try:
-                            img = Image.open(BytesIO(jpeg_bytes[start:end+2]))
-                            frame = np.array(img)
-                            with lock:
-                                latest_frame = frame.copy()
-
-                            jpeg_bytes = jpeg_bytes[end+2:]
-                        except Exception as e:
-                            print(f"Bildverarbeitungsfehler: {e}")
-
+                with lock:
+                    latest_frame = frame.copy()
         except Exception as e:
-            print(f"Kamerafehler: {str(e)}")
+            print(f"Fehler beim Kamerazugriff: {e}")
             camera_active = False
             time.sleep(2)
 
-# Thread starten
-Thread(target=camera_thread, daemon=True).start()
-
-from flask import request  # ergänzen falls nicht vorhanden
-
-@app.route('/detect_image', methods=['POST'])
-def detect_image():
-    if 'image' not in request.files:
-        return jsonify({"error": "Kein Bild hochgeladen"}), 400
-
-    file = request.files['image']
-    if file.filename == '':
-        return jsonify({"error": "Leerer Dateiname"}), 400
-
-    try:
-        img = Image.open(file.stream).convert('RGB')
-        frame = np.array(img)
-
-        results = model(frame, verbose=False, conf=0.5)
-
-        object_list = []
-        for box in results[0].boxes:
-            object_list.append({
-                "label": results[0].names[int(box.cls)],
-                "confidence": float(box.conf),
-                "x1": float(box.xyxy[0][0]),
-                "y1": float(box.xyxy[0][1]),
-                "x2": float(box.xyxy[0][2]),
-                "y2": float(box.xyxy[0][3])
-            })
-
-        # Optional: Bild speichern
-        save_image(frame, detection=True)
-
-        return jsonify({"data": {"objects": object_list}})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
-    
-
-@app.route('/detect', methods=['GET'])
-def detect():
+def run_detection(model_instance):
     if not camera_active:
         return jsonify({"error": "Kamera nicht bereit"}), 503
 
@@ -130,7 +74,7 @@ def detect():
         frame = latest_frame.copy()
 
     try:
-        results = model(frame, verbose=False, conf=0.5)
+        results = model_instance(frame, verbose=False, conf=0.5)
 
         object_list = []
         for box in results[0].boxes:
@@ -143,12 +87,23 @@ def detect():
                 "y2": float(box.xyxy[0][3])
             })
 
-        # Speichere Frame mit Detektionen in Originalgröße
         save_image(frame, detection=True)
 
         return jsonify({"data": {"objects": object_list}})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+@app.route('/detect/<model_id>', methods=['GET'])
+def detect_with_model_id(model_id):
+    if model_id == "1":
+        return run_detection(model1)
+    elif model_id == "2":
+        return run_detection(model2)
+    else:
+        return jsonify({"error": "Ungültige Modell-ID"}), 400
+
+# Starte Kamerathread im Hintergrund
+Thread(target=camera_thread, daemon=True).start()
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)

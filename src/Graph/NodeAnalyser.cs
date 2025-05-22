@@ -14,7 +14,7 @@ public class NodeAnalyser
     }
     
     private static int ROTATION_STEP = 5;
-    private static int tolerance = 10; 
+    private static int tolerance = 20; 
     private int startDegree;
     private int currentDegree;
     private int stepsTaken;
@@ -37,7 +37,7 @@ public class NodeAnalyser
     // Gibt den nächsten Winkel zurück, an dem eine Linie erkannt wurde – oder -1, wenn keine mehr.
     public int getNextLine()
     {
-        while (stepsTaken < totalSteps)
+        while (stepsTaken <= totalSteps)
         {
             if (lineDetected() && !IsWithinTolerance(currentDegree, startDegree))
             {
@@ -72,16 +72,6 @@ public class NodeAnalyser
             return true;
         }else { return false; }
     }
-
-    // TODO: @Raffi da müsst mer eig. nur no Sensore hinzuefüege, wo Linie detektieret und falls ja, müns eifach true retour gäh
-    //private bool lineDetected()
-    //{
-    //    if (currentDegree == 45) return true;
-    //    if (currentDegree == 315) return true;
-    //    if (currentDegree == 225) return true;
-    //    if (currentDegree == 0) return true;
-    //    return false;
-    //}
     
     public bool isFinished()
     {

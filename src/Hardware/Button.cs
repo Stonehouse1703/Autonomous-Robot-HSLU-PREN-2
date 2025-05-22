@@ -46,4 +46,15 @@ public class Button
             }
         }
     }
+
+    public void callibration()
+    {
+        while (true)
+        {
+            if (InitGPIO.gpio.Read(InitGPIO.Start) == PinValue.Low)
+            {
+                return;
+            }
+        }
+    }
 }

@@ -1,6 +1,7 @@
 using System.Drawing;
 using Detection_Yolo;
 using Linienverfolgung;
+using PWM_Kamera;
 
 namespace PREN_Roboter.Graph;
 
@@ -11,11 +12,11 @@ public class Algo
     private Node currentNode;
     private int degree;
     private Yolo yolo = new Yolo();
+
     
     private List<Node> allNodes = new List<Node>();
     private List<Node> visitedNodes = new List<Node>();
-    
-    //private StepperMotor stepperMotor = new StepperMotor();
+    private StepperMotor stepperMotor = new StepperMotor();
 
     public Algo(EnumDirection direction, EnumEndPoint endPoint)
     {
@@ -46,25 +47,30 @@ public class Algo
             if (selectetLine == null)
                 throw new InvalidOperationException("No line found for the given degree");
 
+            // Rotation in die gewünschte Richtung
+            int angleDifference = (selectetDegree - this.degree + 360) % 360;
+            if (angleDifference != 0)
+            {
+                if (angleDifference <= 180)
+                {
+                    stepperMotor.DrehenRechts(angleDifference, 4, 400);
+                }
+                else
+                {
+                    stepperMotor.DrehenLinks(360 - angleDifference, 4, 400);
+                }
+            }
+            this.degree = selectetDegree;
+            
             selectetLine.setEndPoint(nextNode.getId());
-
-            // stepperMotor.rotate((selectetDegree + this.degree) % 360);
-            // ToDo: Linienverfolgung bis zum Nächsten Punkt
 
             if (nextNode.getId() > 1)
             {
-                //ToDo: Usprobiere
-                // Kamera runter
-                //stepperMotor.Rückwärts();
-                // Foto machen
-                // Kamera hoch
-                //stepperMotor.Vorwärts();
-                Console.WriteLine("Foto gemacht");
-                
-                // ToDo: Yolo
-                EnumEndPoint detectedEndPoint = EnumEndPoint.a;
+                stepperMotor.Rückwärts(200, 4, 400);
+                PwmHelper.SetServoAngle(12, 180);
+                EnumEndPoint detectedEndPoint = await yolo.AnalyzeLiveImage();;
                 this.currentNode.setEndPoint(detectedEndPoint);
-                
+                b
                 if(this.endPoint == detectedEndPoint)
                 {
                     Console.WriteLine("Ziel erreicht");
@@ -77,7 +83,7 @@ public class Algo
             lineForBack.setEndPoint(currentNode.getId());
             this.currentNode = nextNode;
             this.currentNode.addLine((selectetDegree + 180) % 360, lineForBack);
-            this.degree = (selectetDegree + 180) % 360;
+            this.degree = selectetDegree;
             await nodeAnalyser();
             visitedNodes.Add(currentNode);
         }
@@ -85,7 +91,6 @@ public class Algo
 
     private int getBestLine()
     {
-        
         if (currentNode == null)
             throw new InvalidOperationException("Current node is not initialized.");
         
@@ -108,14 +113,16 @@ public class Algo
             linetoDeadEnd.setBlocked(true);
         }
 
-        // Zielwinkel basierend auf Richtung
-        int targetDegree = direction switch
+        // Zielwinkel basierend auf Richtung relativ zur aktuellen Gradzahl
+        int targetOffset = direction switch
         {
             EnumDirection.left => 45,
             EnumDirection.middle => 0,
             EnumDirection.right => 315,
             _ => throw new ArgumentException("Invalid direction")
         };
+
+        int targetDegree = (this.degree + targetOffset) % 360;
 
         int bestDegree = -1;
         int smallestDiff = int.MaxValue;
@@ -160,7 +167,7 @@ public class Algo
         
         return bestDegree;
     }
-    
+
     private async Task nodeAnalyser()
     {
         NodeAnalyser nodeAnalyser = new NodeAnalyser(this.degree);
@@ -172,58 +179,57 @@ public class Algo
             if (detectedAngle != -1)
             {
                 Line line = new Line(EnumLine.EmptyLine, currentNode.getId());
-                currentNode.addLine(detectedAngle, line);
+                currentNode.addLine(detectedAngle , line);
                 Console.WriteLine($"Linie erkannt bei {detectedAngle}°");
             }
         }
     }
 
-
     #region Getter / Setter 
-        private Node getNodeById(int id)
-        {
-            return allNodes.FirstOrDefault(node => node.getId() == id);
-        }
+    private Node getNodeById(int id)
+    {
+        return allNodes.FirstOrDefault(node => node.getId() == id);
+    }
     #endregion
-    
+
     #region UsedForTests
-    
-        public void addNode(Node node)
-        {
-            this.allNodes.Add(node);
-        }
-    
-        public void moveToNextPoint()
-        {
-            int degree = getBestLine();
-            int nextNodeID = currentNode.getNeighborNodeIDByLineKey(degree);
-            if (nextNodeID == -1)
-                throw new InvalidOperationException("No valid next node found");
-            this.currentNode = getNodeById(nextNodeID);
-        }
-        
-        public void setDirection(EnumDirection direction)
-        {
-            this.direction = direction;
-        }
-    
-        public void setCurrentNode(int id)
-        {
-            this.currentNode = allNodes.FirstOrDefault(node => node.getId() == id);
-        }
-    
-        public Node getCurrentNode()
-        {
-            return this.currentNode;
-        }
-        
-        public List<Node> getNodes()
-        {
-            return this.allNodes; 
-        }
+
+    public void addNode(Node node)
+    {
+        this.allNodes.Add(node);
+    }
+
+    public void moveToNextPoint()
+    {
+        int degree = getBestLine();
+        int nextNodeID = currentNode.getNeighborNodeIDByLineKey(degree);
+        if (nextNodeID == -1)
+            throw new InvalidOperationException("No valid next node found");
+        this.currentNode = getNodeById(nextNodeID);
+    }
+
+    public void setDirection(EnumDirection direction)
+    {
+        this.direction = direction;
+    }
+
+    public void setCurrentNode(int id)
+    {
+        this.currentNode = allNodes.FirstOrDefault(node => node.getId() == id);
+    }
+
+    public Node getCurrentNode()
+    {
+        return this.currentNode;
+    }
+
+    public List<Node> getNodes()
+    {
+        return this.allNodes; 
+    }
 
     #endregion
-    
+
     public override string ToString()
     {
         string result = $"[Algo] Aktueller Punkt: {currentNode}, Richtung: {direction}, Endpunkt: {endPoint}, Grad: {degree}\n";
