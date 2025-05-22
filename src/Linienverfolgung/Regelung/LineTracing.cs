@@ -14,6 +14,7 @@ using static System.Net.Mime.MediaTypeNames;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 using Init_Gpio;
 using System.Security.Cryptography;
+using System.Linq.Expressions;
 
 namespace Linienverfolgung
 {
@@ -23,6 +24,7 @@ namespace Linienverfolgung
         public event PointEventHandler? Detected;
         private UartMessung uartMessung; //evt in der Funktion start definieren
         private I2c i2c = I2c.Instance;                    //Instanz von I2C
+        private StepperMotor steppermotor = new StepperMotor();
 
         private enum BH1750Pos
         {
@@ -32,7 +34,7 @@ namespace Linienverfolgung
         }
         private enum Bh1750Array
         {
-            Front, RightUp, RightDown, ControlRight, Center, ControlLeft, LeftDown, LeftUp
+           RightUp, RightDown, ControlRight, ControlLeft, LeftDown, LeftUp, Center, Front
         }
         private enum Resolution
         {
@@ -40,16 +42,10 @@ namespace Linienverfolgung
         }
 
         //Parameter
-        private int speedRight = 400;  //default Speed
-        private int speedLeft = 400;   //default Speed
-        private const int baseSpeed = 400;
-        private int[] positionweights = { 0, -1, -1, -1, 0, 1, 1, 1 }; // Gewichtung je nach Sensor
-        private int Kp = 100;
-        private int Kd = 50;
-        private int Ki = 0;
+        private int speedRight = 2000;  //default Speed
+        private int speedLeft = 2000;   //default Speed
         private static Resolution resolution = Resolution.QuarterStep;
         private readonly GpioController gpio = InitGPIO.gpio;
-        private int[] bh1750Values = new int[8];
         private object gpioLock = new object();
         private object stepLock = new object();
         object _lock = new object();
@@ -119,18 +115,35 @@ namespace Linienverfolgung
                 DelayMicroseconds(speedLeft);
             }
         }
+
         private void Control()
         {
+            //Regel Parameter
+            const int baseSpeed = 400;
+            int minValue = 250; // maximum Speed
+            int maxValue = 2000; //minimum Speed
+            int[] positionweights = { -3, -2, -1, 1, 2, 3 }; // Gewichtung je nach Sensor
+            int Kp = 90;
+            int Kd = 1000;
+            int Ki = 0;
+
+            //Rampe Parameter
             int slowDistance = 200;       //Distanz ab wann das Fahrzeug langsamer fahren soll
-            int slowFactor = 10;          // Faktor wie fest abgebremst werden soll
-            double slow;                   //Wie fest effektiv gebremst wird
+            int slowFactorUart = 10;          // Faktor wie fest abgebremst werden soll
+            int startFactor = 40;
+
+            //Variabeln
+            float integral = 0;
+            float previousPosition = 0;
+            float derivative = 0;
+            double slow = 0;
+            int[] bh1750Values = new int[8];
             long weightedSum = 0;
             long total = 0;
             float correction = 0;
             float position = 0;
-            float derivative = 0;
-            float previousError = 0;
-            float integral = 0;
+            int speedRightBare = 0;
+            int speedLeftBare = 0;
             bool lineDetected = false;
             point = false;
             hindernisDetected = false;
@@ -138,13 +151,30 @@ namespace Linienverfolgung
             i2c.ChooseChannel((byte)BH1750Pos.all); // Alle Helligkeitssensoren messen
             i2c.WriteBh1750(0x13, 20);
 
+            //Er startet mit einer Rampe vom Punkt aus
+            while((bh1750Values[(int)Bh1750Array.LeftDown] >= i2c.Führgrösse) &&
+                    (bh1750Values[(int)Bh1750Array.RightDown] >= i2c.Führgrösse) &&
+                    (bh1750Values[(int)Bh1750Array.Center] >= i2c.Führgrösse))
+            {
+                if (speedRight > baseSpeed)
+                {
+                    speedRight -= startFactor;
+                }
+                if (speedLeft > baseSpeed)
+                {
+                    speedLeft -= startFactor;
+                }
+                i2c.ChooseChannel((byte)BH1750Pos.LeftDown);
+                bh1750Values[(int)Bh1750Array.LeftDown] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.RightDown);
+                bh1750Values[(int)Bh1750Array.RightDown] = i2c.ReadBH1750();
+                i2c.ChooseChannel((byte)BH1750Pos.Center);
+                bh1750Values[(int)Bh1750Array.Center] = i2c.ReadBH1750();
+                Thread.Sleep(20);
+            }
+
             while (!point && !hindernisDetected)
             {
-                //if (uartMessung.slow == true)
-                //{
-                //    SetResolution(Resolution.EighthStep);
-                //}
-                // Misst alle Sensorwerte und passt sie an
                 i2c.ChooseChannel((byte)BH1750Pos.Front);
                 bh1750Values[(int)Bh1750Array.Front] = i2c.ReadBH1750();
                 i2c.ChooseChannel((byte)BH1750Pos.RightUp);
@@ -164,63 +194,80 @@ namespace Linienverfolgung
 
                 //Überprüft ob sich ein Sensor auf der Linie befindet
                 lineDetected = false;
-                foreach (Bh1750Array array in Enum.GetValues(typeof(Bh1750Array)))
+                for(int i =0; i<=5; i++)
                 {
                     //Console.WriteLine($"Der Helligkeitswert von {array} lautet {bh1750Values[(int)array]}."); 
-                    if (bh1750Values[(int)array] > i2c.Führgrösse)
+                    if (bh1750Values[i] > i2c.Regelgrösse)
                     {
                         lineDetected = true;
-                        break;
                     }
+                    //else
+                    //{
+                    //    bh1750Values[i] = 0;
+                    //}
                 }
-                //Überprüft ob ein Punkt wurde
+                //Überprüft ob ein Punkt erkannt wurde
                 if ((bh1750Values[(int)Bh1750Array.LeftDown] >= i2c.Führgrösse) && 
-                    (bh1750Values[(int)Bh1750Array.RightDown] > i2c.Führgrösse) &&
-                    (bh1750Values[(int)Bh1750Array.Center] > i2c.Führgrösse))
+                    (bh1750Values[(int)Bh1750Array.RightDown] >= i2c.Führgrösse) &&
+                    (bh1750Values[(int)Bh1750Array.Center] >= i2c.Führgrösse))
                 {
-                    Console.WriteLine("Punkt oder Hindernis erreicht");
-                    gpio.Write(InitGPIO.DIR_L, PinValue.Low);
-                    gpio.Write(InitGPIO.DIR_R, PinValue.Low);
                     point = true;
                     if (Detected != null) //Event point detected wird ausgeführt
                     {
                         Detected();
                     }
                 }
-                else if (lineDetected == true)
+                else if (lineDetected == true )
                 {
                     weightedSum = 0;
                     total = 0;
-                    foreach (Bh1750Array array in Enum.GetValues(typeof(Bh1750Array)))
+                    for (int i = 0; i <= 5; i++)
                     {
-                        weightedSum += bh1750Values[(int)array] * positionweights[(int)array];
-                        total += bh1750Values[(int)array];
+                        weightedSum += bh1750Values[i] * positionweights[i];
+                        total += bh1750Values[i];
                     }
                     /*
- * position = 0 Linie in der Mitte
- * position = negativ Linie ist Rechts
- * position = positiv Linie ist Links
- */
+                    * position = 0 Linie in der Mitte
+                    * position = negativ Linie ist Rechts
+                    * position = positiv Linie ist Links
+                    */
                     position = (float)weightedSum / total;
-                    derivative = position - previousError;
-                    previousError = position;
+                    derivative = position - previousPosition;
                     integral += position;
+
+                    correction = Kp * position + Kd * derivative;
+                    
+                    previousPosition = position;
+
+
                     integral = Math.Clamp(integral, -100, 100);
-
-                    if (uartMessung.Distance < slowDistance && uartMessung.Distance !=0)
-                    {
-                        slow = (slowDistance - uartMessung.Distance) * slowFactor;
-                        correction = Kp * position + Kd * derivative + Ki * integral;
-
-                        speedRight = baseSpeed + (int)correction + (int)slow;
-                        speedLeft = baseSpeed - (int)correction + (int)slow;
+                   
+                    if (uartMessung.Distance < slowDistance && uartMessung.Distance != 0)
+                    {//wird langsamer sobald eine Hindernis erkennt wird
+                        slow = (slowDistance - uartMessung.Distance) * slowFactorUart;
                     }
-                    else
-                    {
-                        correction = Kp * position + Kd * derivative + Ki * integral;
-                        speedRight = baseSpeed + (int)correction;
-                        speedLeft = baseSpeed - (int)correction;
-                    }
+                    //else if (bh1750Values[(int)Bh1750Array.Front] < i2c.Regelgrösse)
+                    //{//wird langsamer sobald der Sensor vorne nicht mehr auf der Linie ist
+                    //    if(slow<1000)
+                    //    slow += slowFactorBh1750;
+                    //}
+                    //else
+                    //{
+                    //    if (slow > 0)
+                    //    {
+                    //        slow -= slowFactorBh1750;
+                    //    }
+                    //}
+
+                    //if ((bh1750Values[(int)Bh1750Array.Front] < i2c.Regelgrösse)&& (correction<0))
+                    //{
+
+                    //}
+                    speedRightBare = baseSpeed + (int)correction;
+                    speedLeftBare = baseSpeed - (int)correction;
+
+                    speedRight = Math.Clamp(speedRightBare, minValue, maxValue) + (int)slow;
+                    speedLeft = Math.Clamp(speedLeftBare, minValue, maxValue) + (int)slow;
                 }
                 Thread.Sleep(16);
             }

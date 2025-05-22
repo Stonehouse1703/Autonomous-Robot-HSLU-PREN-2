@@ -92,7 +92,7 @@ namespace Linienverfolgung
                         Console.WriteLine("Checksum not correct");
                     }
                 }
-                Thread.Sleep(20);
+                Thread.Sleep(50);
 
             }
             myPort.Close();
