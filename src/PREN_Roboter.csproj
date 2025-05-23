@@ -22,8 +22,13 @@
       <None Include="..\Resources\appsettings.json">
         <Link>Resources\appsettings.json</Link>
       </None>
+<<<<<<< HEAD
       <None Update="Modules\server.py">
         <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+=======
+      <None Include="..\Resources\server.py">
+        <Link>Resources\server.py</Link>
+>>>>>>> origin/main
       </None>
     </ItemGroup>
 
@@ -36,6 +41,7 @@
         <PackageReference Include="System.Device.Gpio" Version="3.2.0" />
         <PackageReference Include="System.IO.Ports" Version="9.0.4" />
     </ItemGroup>
+<<<<<<< HEAD
 
     <ItemGroup>
       <Folder Include="..\Resources\">
@@ -51,4 +57,6 @@
         <CopyToOutputDirectory>Always</CopyToOutputDirectory>
       </Compile>
     </ItemGroup>
+=======
+>>>>>>> origin/main
 </Project>
