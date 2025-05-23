@@ -44,7 +44,6 @@ namespace Linienverfolgung
             int steps = (int)(radUmdrehungen * schritteProUmdrehung);
 
             steps = setSteps(steps, resolution);
-            Console.WriteLine($"Drehe um {winkel}°, Schritte: {steps}");
             gpio.Write(InitGPIO.DIR_L, PinValue.High);
             gpio.Write(InitGPIO.DIR_R, PinValue.High);
             FühreSchritteAus(steps, top_speed);
@@ -60,7 +59,6 @@ namespace Linienverfolgung
             int steps = (int)(radUmdrehungen * schritteProUmdrehung);
 
             steps = setSteps(steps, resolution);
-            Console.WriteLine($"Drehe um {winkel}°, Schritte: {steps}");
             gpio.Write(InitGPIO.DIR_L, PinValue.Low);
             gpio.Write(InitGPIO.DIR_R, PinValue.Low);
             FühreSchritteAus(steps, top_speed);

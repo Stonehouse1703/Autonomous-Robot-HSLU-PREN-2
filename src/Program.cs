@@ -31,18 +31,25 @@ public static class Program
         Console.WriteLine("Drücke eine Taste, falls du für die kalibration bereit bist.");
         button.callibration();
         I2c.Instance.calibaration(); //Führgrösse für Linienverfolgung wird definiert
+        Console.WriteLine("Kalibration abgeschlossen.");
         
         #region Buttons
+        Console.WriteLine("Wähle nun die richtung aus!");
         direction = button.Direction();
+        Console.WriteLine("Richtung ist: " + direction);
         light.LightForSecond(1);
+        Console.WriteLine("Wähle nun den Endpunkt aus!");
         endPoint = button.EndPoint();
         light.LightForSecond(1);
+        Console.WriteLine("Endpunkt ist: " + endPoint);
         #endregion Buttons
         
+        Console.WriteLine("Fahrzeug fährt zum ersten Punkt");
         ManagerLineHind.start(); //Fahrzeug fährt an der Linie entlang und verschiebt Hindeerniss
         
         Algo algo = new Algo(direction, endPoint);
         await algo.init(); 
+        Console.WriteLine("Algo wird initialisiert");
         await algo.goToNextPoint();
         Console.WriteLine(algo.ToString());
         

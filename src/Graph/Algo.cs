@@ -32,8 +32,12 @@ public class Algo
         initialLine.setStartPoint(-1);
         initialLine.setEndPoint(-1);
         currentNode.addLine(180, initialLine);
+        Console.WriteLine("Startpunkt wird analysiert");
         await nodeAnalyser();
         visitedNodes.Add(currentNode);
+        Console.WriteLine("Startpunkt analysiert");
+        Console.WriteLine("Folgende Linien wurden aufgezeichnet:" +
+                          $"{currentNode.getAllLegalLines().Count} Linien");
     }
 
     public async Task goToNextPoint()
@@ -42,7 +46,8 @@ public class Algo
         {
             Node nextNode = new Node();
             int selectetDegree = getBestLine();
-
+            Console.WriteLine("Die beste Linie ist: " + selectetDegree);
+            
             Line selectetLine = currentNode.getLineByKey(selectetDegree);
             if (selectetLine == null)
                 throw new InvalidOperationException("No line found for the given degree");
@@ -53,20 +58,32 @@ public class Algo
             {
                 if (angleDifference <= 180)
                 {
+                    Console.WriteLine("Drehe nach rechts um " + angleDifference + "°");
                     stepperMotor.DrehenRechts(angleDifference, 4, 400);
                 }
                 else
                 {
+                    Console.WriteLine("Drehe nach links um " + (360 - angleDifference) + "°");
                     stepperMotor.DrehenLinks(360 - angleDifference, 4, 400);
                 }
             }
             this.degree = selectetDegree;
+            Console.WriteLine("Aktueller Winkel ist: " + this.degree);
+            Console.WriteLine("Aktuelle Linie ist: " + selectetDegree);
+            
+            Console.WriteLine("Färt blin vorwärts (weil sonst direkt wieder ein Punkt erkannt wird)");
+            stepperMotor.Vorwärts(700, 4, 400);
+            
+            
+            Console.WriteLine("Fahre Linie entlang");
+            ManagerLineHind.start();
+            
             
             selectetLine.setEndPoint(nextNode.getId());
 
             if (nextNode.getId() > 1)
             {
-                stepperMotor.Rückwärts(200, 4, 400);
+                //stepperMotor.Rückwärts(70, 4, 400);
                 PwmHelper.SetServoAngle(12, 180);
                 //EnumEndPoint detectedEndPoint = await yolo.AnalyzeLiveImage();;
                 //this.currentNode.setEndPoint(detectedEndPoint);
@@ -88,88 +105,117 @@ public class Algo
         }
     }
 
-    private int getBestLine()
-    {
-        if (currentNode == null)
-            throw new InvalidOperationException("Current node is not initialized.");
-        
-        Dictionary<int, Line> lines = currentNode.getAllLegalLines();
-        
-        if (lines.Count == 0)
-            throw new InvalidOperationException("No lines available");
-
-        if (lines.Count == 1)
+private int getBestLine()
 {
-    int degreeLine = lines.Keys.First();
-    Line onlyLine = lines.First().Value;
-    
-    Node nextNode = getNodeById(onlyLine.getEndPoint());
-    
-    if (nextNode != null)
+    if (currentNode == null)
+        throw new InvalidOperationException("Current node is not initialized.");
+
+    Dictionary<int, Line> lines = currentNode.getAllLegalLines();
+
+    if (lines.Count == 0)
+        throw new InvalidOperationException("No lines available");
+
+    if (lines.Count == 1)
     {
-        Line linetoDeadEnd = nextNode.getLineByKey((degreeLine + 180) % 360);
-        if (linetoDeadEnd != null)
+        int degreeLine = lines.Keys.First();
+        Line onlyLine = lines.First().Value;
+
+        Node nextNode = getNodeById(onlyLine.getEndPoint());
+
+        if (nextNode != null)
         {
-            linetoDeadEnd.setBlocked(true);
+            Line linetoDeadEnd = nextNode.getLineByKey((degreeLine + 180) % 360);
+            if (linetoDeadEnd != null)
+            {
+                linetoDeadEnd.setBlocked(true);
+            }
+        }
+
+        return degreeLine;
+    }
+
+    const int tolerance = 15;
+
+    int comingFrom = (this.degree + 180) % 360;
+
+    // Zielrichtung anhand EnumDirection
+    int targetOffset = direction switch
+    {
+        EnumDirection.left => 45,
+        EnumDirection.middle => 0,
+        EnumDirection.right => 315,
+        _ => throw new ArgumentException("Invalid direction")
+    };
+
+    int targetDegree = (this.degree + targetOffset) % 360;
+
+    int bestDegree = -1;
+    int smallestDiff = int.MaxValue;
+
+    // 1. Suche nach legaler Linie außer der Rücklinie und bevorzugter Richtung mit Toleranz
+    foreach (var line in lines)
+    {
+        int diffToTarget = Math.Abs(line.Key - targetDegree);
+        diffToTarget = Math.Min(diffToTarget, 360 - diffToTarget);
+
+        int diffToComingFrom = Math.Abs(line.Key - comingFrom);
+        diffToComingFrom = Math.Min(diffToComingFrom, 360 - diffToComingFrom);
+
+        // Rückrichtung überspringen vorerst
+        if (diffToComingFrom <= tolerance)
+            continue;
+
+        if (diffToTarget <= tolerance && diffToTarget < smallestDiff)
+        {
+            smallestDiff = diffToTarget;
+            bestDegree = line.Key;
         }
     }
-}
 
-
-        // Zielwinkel basierend auf Richtung relativ zur aktuellen Gradzahl
-        int targetOffset = direction switch
-        {
-            EnumDirection.left => 45,
-            EnumDirection.middle => 0,
-            EnumDirection.right => 315,
-            _ => throw new ArgumentException("Invalid direction")
-        };
-
-        int targetDegree = (this.degree + targetOffset) % 360;
-
-        int bestDegree = -1;
-        int smallestDiff = int.MaxValue;
-        bool hasPerfectLine = false;
-
-        // Toleranzbereich von ±15 Grad
-        const int tolerance = 15;
-
-        // 2. Suche nach perfekter Linie (Richtung ±15° UND EmptyLine)
+    // 2. Wenn nichts im Toleranzbereich gefunden, nimm beste Linie (außer Rücklinie)
+    if (bestDegree == -1)
+    {
         foreach (var line in lines)
         {
-            int diff = Math.Abs(line.Key - targetDegree);
-            diff = Math.Min(diff, 360 - diff);
+            int diffToComingFrom = Math.Abs(line.Key - comingFrom);
+            diffToComingFrom = Math.Min(diffToComingFrom, 360 - diffToComingFrom);
 
-            if (diff <= tolerance && line.Value.getKind() == EnumLine.EmptyLine)
+            if (diffToComingFrom <= tolerance)
+                continue;
+
+            int diffToTarget = Math.Abs(line.Key - targetDegree);
+            diffToTarget = Math.Min(diffToTarget, 360 - diffToTarget);
+
+            if (diffToTarget < smallestDiff)
             {
-                if (diff < smallestDiff)
-                {
-                    smallestDiff = diff;
-                    bestDegree = line.Key;
-                    hasPerfectLine = true;
-                }
+                smallestDiff = diffToTarget;
+                bestDegree = line.Key;
             }
         }
-
-        // 3. Wenn keine perfekte EmptyLine gefunden, nimm die bevorzugte Richtung
-        if (!hasPerfectLine)
-        {
-            smallestDiff = int.MaxValue;
-            foreach (var line in lines)
-            {
-                int diff = Math.Abs(line.Key - targetDegree);
-                diff = Math.Min(diff, 360 - diff);
-
-                if (diff < smallestDiff)
-                {
-                    smallestDiff = diff;
-                    bestDegree = line.Key;
-                }
-            }
-        }
-        
-        return bestDegree;
     }
+
+    // 3. Wenn immer noch nichts gefunden, nimm Rückrichtung als Notlösung
+    if (bestDegree == -1)
+    {
+        foreach (var line in lines)
+        {
+            int diffToComingFrom = Math.Abs(line.Key - comingFrom);
+            diffToComingFrom = Math.Min(diffToComingFrom, 360 - diffToComingFrom);
+
+            if (diffToComingFrom <= tolerance)
+            {
+                bestDegree = line.Key;
+                break;
+            }
+        }
+    }
+
+    if (bestDegree == -1)
+        throw new InvalidOperationException("No suitable direction found");
+
+    return bestDegree;
+}
+
 
     private async Task nodeAnalyser()
     {

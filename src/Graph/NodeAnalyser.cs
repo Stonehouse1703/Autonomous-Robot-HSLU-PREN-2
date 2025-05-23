@@ -39,7 +39,7 @@ public class NodeAnalyser
     {
         while (stepsTaken <= totalSteps)
         {
-            if (lineDetected() && !IsWithinTolerance(currentDegree, (startDegree - 180) % 360))
+            if (lineDetected())
             {
                 int detectedAt = currentDegree;
                 for (int i = 0; i <=3; i++)
@@ -48,12 +48,12 @@ public class NodeAnalyser
                 }     
                 return detectedAt;
             }
-            for (int i = 0; i < 3; i++)
-            {
-                step();
-            }
+            step();
         }
-
+        for (int i = 0; i < 3; i++)
+        {
+            step();
+        }
         // 360° erreicht, keine weitere Linie
         return -1;
     }
