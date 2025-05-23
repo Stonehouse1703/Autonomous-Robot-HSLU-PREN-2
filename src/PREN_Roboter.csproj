@@ -22,6 +22,9 @@
       <None Include="..\Resources\appsettings.json">
         <Link>Resources\appsettings.json</Link>
       </None>
+      <None Include="..\Resources\server.py">
+        <Link>Resources\server.py</Link>
+      </None>
     </ItemGroup>
 
     <ItemGroup>
@@ -32,11 +35,5 @@
         <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
         <PackageReference Include="System.Device.Gpio" Version="3.2.0" />
         <PackageReference Include="System.IO.Ports" Version="9.0.4" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <Folder Include="..\Resources\">
-        <Link>Resources</Link>
-      </Folder>
     </ItemGroup>
 </Project>
