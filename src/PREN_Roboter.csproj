@@ -22,6 +22,9 @@
       <None Include="..\Resources\appsettings.json">
         <Link>Resources\appsettings.json</Link>
       </None>
+      <None Update="Modules\server.py">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </None>
     </ItemGroup>
 
     <ItemGroup>
@@ -38,5 +41,14 @@
       <Folder Include="..\Resources\">
         <Link>Resources</Link>
       </Folder>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Update="Modules\DetectionResult.cs">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </Compile>
+      <Compile Update="Modules\Yolo.cs">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </Compile>
     </ItemGroup>
 </Project>

@@ -27,7 +27,6 @@ public static class Program
         EnumLine result = await yolo.AnalyzeLiveImage();
         Console.WriteLine($"Ergebnis der Analyse: {result}");
         
-        
         InitGPIO.Initialize();
         Console.WriteLine("Drücke eine Taste, falls du für die kalibration bereit bist.");
         button.callibration();

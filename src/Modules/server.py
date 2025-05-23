@@ -1,29 +1,25 @@
 ﻿from flask import Flask, jsonify, request
 from ultralytics import YOLO
-from threading import Thread, Lock
 import subprocess
 import numpy as np
 from PIL import Image
 from io import BytesIO
-import time
 import os
 from datetime import datetime
 
 app = Flask(__name__)
 
 # Modelle laden
-model1 = YOLO("Resources/bestObject.onnx")
-model2 = YOLO("Resources/bestPoint.onnx")
+base_path = os.path.expanduser("~/Desktop/Resources")
+model1 = YOLO(os.path.join(base_path, "object.onnx"))
+model2 = YOLO(os.path.join(base_path, "point.onnx"))
 
-# Globale Variablen
-latest_frame = None
-lock = Lock()
-camera_active = False
+# Speicherverzeichnis für Bilder
 save_dir = os.path.join(os.path.expanduser("~"), "Desktop", "camera_captures")
 os.makedirs(save_dir, exist_ok=True)
 
 def save_image(image, detection=False):
-    """Speichert das Bild in Originalgröße auf dem Desktop"""
+    """Speichert das Bild auf dem Desktop"""
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     prefix = "detection_" if detection else "frame_"
     filename = f"{prefix}{timestamp}.jpg"
@@ -35,45 +31,28 @@ def save_image(image, detection=False):
     except Exception as e:
         print(f"Fehler beim Speichern: {e}")
 
-def camera_thread():
-    global latest_frame, camera_active
-    camera_active = True
-
-    while True:
-        try:
-            cmd = [
-                'libcamera-still',
-                '--width', '1920',
-                '--height', '1080',
-                '--timeout', '1',
-                '--output', '-',
-                '--encoding', 'jpeg',
-                '--nopreview'
-            ]
-            result = subprocess.run(cmd, capture_output=True, timeout=2)
-
-            if result.returncode == 0:
-                jpeg_bytes = result.stdout
-                img = Image.open(BytesIO(jpeg_bytes))
-                frame = np.array(img)
-
-                with lock:
-                    latest_frame = frame.copy()
-        except Exception as e:
-            print(f"Fehler beim Kamerazugriff: {e}")
-            camera_active = False
-            time.sleep(2)
-
 def run_detection(model_instance):
-    if not camera_active:
-        return jsonify({"error": "Kamera nicht bereit"}), 503
-
-    with lock:
-        if latest_frame is None:
-            return jsonify({"error": "Noch kein Frame empfangen"}), 503
-        frame = latest_frame.copy()
-
     try:
+        # Bild von Kamera aufnehmen (gedreht um 180°)
+        cmd = [
+            'libcamera-still',
+            '--width', '1920',
+            '--height', '1080',
+            '--timeout', '1',
+            '--output', '-',
+            '--nopreview',
+            '--rotation', '180'
+        ]
+        result = subprocess.run(cmd, capture_output=True, timeout=4)
+
+        if result.returncode != 0:
+            return jsonify({"error": "Kamerabild konnte nicht aufgenommen werden"}), 500
+
+        jpeg_bytes = result.stdout
+        img = Image.open(BytesIO(jpeg_bytes))
+        frame = np.array(img)
+
+        # Bildanalyse mit YOLO
         results = model_instance(frame, verbose=False, conf=0.5)
 
         object_list = []
@@ -88,7 +67,6 @@ def run_detection(model_instance):
             })
 
         save_image(frame, detection=True)
-
         return jsonify({"data": {"objects": object_list}})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -101,9 +79,6 @@ def detect_with_model_id(model_id):
         return run_detection(model2)
     else:
         return jsonify({"error": "Ungültige Modell-ID"}), 400
-
-# Starte Kamerathread im Hintergrund
-Thread(target=camera_thread, daemon=True).start()
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)

@@ -28,37 +28,11 @@ namespace Detection_Yolo
             }
         }
 
-        public async Task<EnumLine> AnalyzeTestImage(string imagePath)
-        {
-            try
-            {
-                using (var content = new MultipartFormDataContent())
-                {
-                    var fileContent = new ByteArrayContent(File.ReadAllBytes(imagePath));
-                    fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
-                    content.Add(fileContent, "image", Path.GetFileName(imagePath));
-
-                    string url = "http://localhost:5000/detect_image";
-                    var response = await client.PostAsync(url, content);
-                    response.EnsureSuccessStatusCode();
-
-                    string jsonOutput = await response.Content.ReadAsStringAsync();
-                    return AnalyzeJsonResponse(jsonOutput);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Fehler bei der Testbildanalyse: {ex.Message}");
-                currentDistance = null;
-                return EnumLine.Unknown;
-            }
-        }
-
         private async Task<string> RequestImageAnalysis()
         {
             try
             {
-                string serverUrl = "http://localhost:5000/detect";
+                string serverUrl = "http://localhost:5000/detect/1";
                 var response = await client.GetAsync(serverUrl);
                 string responseText = await response.Content.ReadAsStringAsync();
                 response.EnsureSuccessStatusCode();

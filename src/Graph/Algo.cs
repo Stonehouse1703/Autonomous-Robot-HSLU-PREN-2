@@ -68,14 +68,13 @@ public class Algo
             {
                 stepperMotor.Rückwärts(200, 4, 400);
                 PwmHelper.SetServoAngle(12, 180);
-                EnumEndPoint detectedEndPoint = await yolo.AnalyzeLiveImage();;
-                this.currentNode.setEndPoint(detectedEndPoint);
-                b
-                if(this.endPoint == detectedEndPoint)
-                {
-                    Console.WriteLine("Ziel erreicht");
-                    return;
-                }
+                //EnumEndPoint detectedEndPoint = await yolo.AnalyzeLiveImage();;
+                //this.currentNode.setEndPoint(detectedEndPoint);
+                //if(this.endPoint == detectedEndPoint)
+                //{
+                  //  Console.WriteLine("Ziel erreicht");
+                    //return;
+                //}
             }
 
             Line lineForBack = selectetLine.getCopyOfLine();
