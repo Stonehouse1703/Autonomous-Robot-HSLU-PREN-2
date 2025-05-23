@@ -9,19 +9,19 @@ public class Button
     {
         while (true)
         {
-            if (InitGPIO.gpio.Read(InitGPIO.Wahl_A) == PinValue.Low)
+            if (InitGPIO.gpio.Read(InitGPIO.Start) == PinValue.Low)
             {
-                return EnumDirection.left;
+                return EnumDirection.right;
             }
 
-            if (InitGPIO.gpio.Read(InitGPIO.Wahl_B) == PinValue.Low)
+            if (InitGPIO.gpio.Read(InitGPIO.Wahl_A) == PinValue.Low)
             {
                 return EnumDirection.middle;
             }
 
-            if (InitGPIO.gpio.Read(InitGPIO.Wahl_C) == PinValue.Low)
+            if (InitGPIO.gpio.Read(InitGPIO.Wahl_B) == PinValue.Low)
             {
-                return EnumDirection.right;
+                return EnumDirection.left;
             }
         }
     }
@@ -30,17 +30,17 @@ public class Button
     {
         while (true)
         {
-            if (InitGPIO.gpio.Read(InitGPIO.Wahl_A) == PinValue.Low)
+            if (InitGPIO.gpio.Read(InitGPIO.Start) == PinValue.Low)
             {
                 return EnumEndPoint.a;
             }
 
-            if (InitGPIO.gpio.Read(InitGPIO.Wahl_B) == PinValue.Low)
+            if (InitGPIO.gpio.Read(InitGPIO.Wahl_A) == PinValue.Low)
             {
                 return EnumEndPoint.b;
             }
 
-            if (InitGPIO.gpio.Read(InitGPIO.Wahl_C) == PinValue.Low)
+            if (InitGPIO.gpio.Read(InitGPIO.Wahl_B) == PinValue.Low)
             {
                 return EnumEndPoint.c;
             }
@@ -51,7 +51,7 @@ public class Button
     {
         while (true)
         {
-            if (InitGPIO.gpio.Read(InitGPIO.Start) == PinValue.Low)
+            if (InitGPIO.gpio.Read(InitGPIO.Wahl_C) == PinValue.Low)
             {
                 return;
             }

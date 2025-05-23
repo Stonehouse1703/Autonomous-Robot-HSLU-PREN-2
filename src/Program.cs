@@ -28,7 +28,7 @@ public static class Program
         Console.WriteLine($"Ergebnis der Analyse: {result}");
         
         InitGPIO.Initialize();
-        Console.WriteLine("Drücke eine Taste, falls du für die kalibration bereit bist.");
+        Console.WriteLine("Drücke den Start, falls du für die kalibration bereit bist.");
         button.callibration();
         I2c.Instance.calibaration(); //Führgrösse für Linienverfolgung wird definiert
         Console.WriteLine("Kalibration abgeschlossen.");
@@ -42,6 +42,9 @@ public static class Program
         endPoint = button.EndPoint();
         light.LightForSecond(1);
         Console.WriteLine("Endpunkt ist: " + endPoint);
+        Console.WriteLine("Drücke den Start, um das Fahrzeug zu starten.");
+        button.callibration();
+        Console.WriteLine("Leeeeets gooo!");
         #endregion Buttons
         
         Console.WriteLine("Fahrzeug fährt zum ersten Punkt");
