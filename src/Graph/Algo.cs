@@ -99,18 +99,22 @@ public class Algo
             throw new InvalidOperationException("No lines available");
 
         if (lines.Count == 1)
+{
+    int degreeLine = lines.Keys.First();
+    Line onlyLine = lines.First().Value;
+    
+    Node nextNode = getNodeById(onlyLine.getEndPoint());
+    
+    if (nextNode != null)
+    {
+        Line linetoDeadEnd = nextNode.getLineByKey((degreeLine + 180) % 360);
+        if (linetoDeadEnd != null)
         {
-            int degreeLine = 0;
-            foreach (var line in lines)
-            {
-                degreeLine = line.Key;
-            }
-            
-            Node nextNode = getNodeById(lines.First().Value.getEndPoint());
-            Console.WriteLine((degreeLine + 180) % 360);
-            Line linetoDeadEnd = nextNode.getLineByKey((degreeLine + 180) % 360);
             linetoDeadEnd.setBlocked(true);
         }
+    }
+}
+
 
         // Zielwinkel basierend auf Richtung relativ zur aktuellen Gradzahl
         int targetOffset = direction switch
