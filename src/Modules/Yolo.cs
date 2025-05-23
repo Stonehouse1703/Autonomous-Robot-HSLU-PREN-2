@@ -79,6 +79,8 @@ namespace Detection_Yolo
                     })
                     .ToList();
 
+                Console.WriteLine($"Detected Objects: {String.Join(", ", detectedObjects.Select(o => o.Label))}");
+                
                 var lines = detectedObjects.Where(o => o.Label == "Line").OrderBy(o => o.Y2).ToList();
                 if (!lines.Any())
                 {
@@ -96,6 +98,7 @@ namespace Detection_Yolo
                     .OrderByDescending(o => o.Y2)
                     .ToList();
 
+                bool foundLine = false;
                 bool foundPylon = false;
                 bool foundNode = false;
                 bool foundBarrier = false;
@@ -107,39 +110,46 @@ namespace Detection_Yolo
                     {
                         foundNode = true;
                         currentDistance = obj.Distance ?? null;
-                        result = EnumLine.Node;
                         break;
                     }
-
-                    if (obj.Label == "Pylon")
+                    else if (obj.Label == "Pylon")
                     {
                         foundPylon = true;
-                        result = EnumLine.Pylon;
                         break;
                     }
-
-                    if (obj.Label == "RedBarrier" || obj.Label == "WhiteBarrier")
+                    else if (obj.Label == "RedBarrier" || obj.Label == "WhiteBarrier")
                     {
                         foundBarrier = true;
-                        result = EnumLine.Barrier;
                     }
                     else if (obj.Label == "Line")
                     {
-                        result = EnumLine.EmptyLine;
+                        foundLine = true;
                     }
                 }
-
+                
                 if (!foundNode)
                 {
                     currentDistance = null;
                 }
 
+                // Analyzed all relevant objects, now draw conclusion
                 if (foundPylon)
                 {
                     return foundBarrier ? EnumLine.BarrierAndPylon : EnumLine.Pylon;
                 }
+                else if (foundBarrier)
+                {
+                    return EnumLine.Barrier;
+                }
+                else if (foundLine)
+                {
+                    return EnumLine.EmptyLine;
+                }
+                else
+                {
+                    return EnumLine.Unknown;
+                }
 
-                return result == EnumLine.Unknown ? EnumLine.Unknown : result;
             }
             catch (Exception ex)
             {
