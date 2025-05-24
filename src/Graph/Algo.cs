@@ -22,6 +22,7 @@ public class Algo
         this.direction = direction;
         this.endPoint = endPoint;
         this.degree = 0;
+        this.i2c = I2c.Instance;
     }
 
     public async Task init()
@@ -83,20 +84,24 @@ public class Algo
                 if (angleDifference <= 180)
                 {
                     Console.WriteLine("Drehe nach rechts um " + angleDifference + "°");
-                    stepperMotor.DrehenRechts(angleDifference - 10, 4, 400);
+                    stepperMotor.DrehenRechts(angleDifference - 15, 4, 400);
                     while (!lineDetected())
                     {
                         stepperMotor.DrehenRechts(5, 4, 1000);
                     }
+                    stepperMotor.DrehenRechts(3, 4, 1000);
+
                 }
                 else
                 {
                     Console.WriteLine("Drehe nach links um " + (360 - angleDifference) + "°");
-                    stepperMotor.DrehenLinks(360 + 10 - angleDifference, 4, 400);
+                    stepperMotor.DrehenLinks(360 + 15 - angleDifference, 4, 400);
                     while (!lineDetected())
                     {
                         stepperMotor.DrehenLinks(5, 4, 1000);
                     }
+                    stepperMotor.DrehenLinks(3, 4, 1000);
+
                 }
             }
             this.degree = selectetDegree;
@@ -104,7 +109,7 @@ public class Algo
             Console.WriteLine("Aktuelle Linie ist: " + selectetDegree);
             
             Console.WriteLine("Färt blin vorwärts (weil sonst direkt wieder ein Punkt erkannt wird)");
-            stepperMotor.Vorwärts(700, 4, 400);
+            stepperMotor.Vorwärts(120, 4, 400);
             
             
             Console.WriteLine("Fahre Linie entlang");

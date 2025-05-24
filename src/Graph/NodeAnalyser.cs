@@ -41,8 +41,8 @@ public class NodeAnalyser
                 int detectedAt = currentDegree;
                 for (int i = 0; i < 3; i++)
                 {
-                    steppermotor.DrehenRechts(ROTATION_STEP,4,1000);
                     currentDegree = (currentDegree + ROTATION_STEP) % 360;
+                    stepsTaken++;
                 }     
                 return detectedAt;
             }
