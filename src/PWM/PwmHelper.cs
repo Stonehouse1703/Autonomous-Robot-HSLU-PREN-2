@@ -5,10 +5,16 @@ namespace PWM_Kamera
 {
     internal static class PwmHelper
     {
-        public static void SetServoAngle(int gpio, int angle) 
+        
+        /// <summary>
+        /// 5 = straight, 35 = node 
+        /// </summary>
+        /// <param name="angle"></param>
+        public static void SetServoAngle(int angle) 
         {
-            angle = Math.Clamp(angle, 0, 180);
+            angle = Math.Clamp(angle, 5, 140);
 
+            int gpio = 12;
             int frequency = 50; // 50 Hz für Servo
             int minPulse = 500; // 0.5 ms
             int maxPulse = 2500; // 2.5 ms

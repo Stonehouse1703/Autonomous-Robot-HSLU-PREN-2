@@ -118,17 +118,20 @@ public class Algo
             
             selectetLine.setEndPoint(nextNode.getId());
 
-            if (nextNode.getId() > 1)
+            if (nextNode.getId() > 1) // Erste 2 Knoten sind eh nicht endknoten -> skip camera check
             {
-                //stepperMotor.Rückwärts(70, 4, 400);
-                PwmHelper.SetServoAngle(12, 180);
-                //EnumEndPoint detectedEndPoint = await yolo.AnalyzeLiveImage();;
-                //this.currentNode.setEndPoint(detectedEndPoint);
-                //if(this.endPoint == detectedEndPoint)
-                //{
-                  //  Console.WriteLine("Ziel erreicht");
-                    //return;
-                //}
+                stepperMotor.Rückwärts(200, 4, 400);
+                PwmHelper.SetServoAngle(35);
+                EnumEndPoint detectedEndPoint = (EnumEndPoint)await yolo.AnalyzeSituation(true);
+                stepperMotor.Vorwärts(200, 4, 400);
+                PwmHelper.SetServoAngle(5);
+                
+                this.currentNode.setEndPoint(detectedEndPoint);
+                if(this.endPoint == detectedEndPoint)
+                {
+                    Console.WriteLine("Ziel erreicht");
+                    return;
+                }
             }
 
             Line lineForBack = selectetLine.getCopyOfLine();
@@ -264,7 +267,7 @@ private int getBestLine()
             if (detectedAngle != -1)
             {
                 stepperMotor.DrehenRechts(5, 4, 1000);
-                EnumLine detectedLine = await yolo.AnalyzeLiveImage();
+                EnumLine detectedLine = (EnumLine)await yolo.AnalyzeSituation(false);
                 stepperMotor.DrehenRechts(10, 4, 1000);
                 if (detectedLine == EnumLine.Pylon || detectedLine == EnumLine.BarrierAndPylon)
                     continue;

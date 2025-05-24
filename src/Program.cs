@@ -1,9 +1,4 @@
-﻿using System.Device.Gpio;
-using System.Diagnostics;
-using System.Net;
-using System.Reflection.Metadata.Ecma335;
-using System.Runtime.CompilerServices;
-using Detection_Yolo;
+﻿using Detection_Yolo;
 using Init_Gpio;
 using Linienverfolgung;
 using PREN_Roboter.Graph;
@@ -23,8 +18,8 @@ public static class Program
         
         EnumDirection direction;
         EnumEndPoint endPoint;
-            
-        EnumLine result = await yolo.AnalyzeLiveImage();
+        
+        EnumLine result = (EnumLine)await yolo.AnalyzeSituation(false);
         Console.WriteLine($"Ergebnis der Analyse: {result}");
         
         InitGPIO.Initialize();

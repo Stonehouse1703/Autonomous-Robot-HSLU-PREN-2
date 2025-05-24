@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using PREN_Roboter.Graph;
 
@@ -13,12 +14,12 @@ namespace Detection_Yolo
         private float? currentDistance;
         private readonly HttpClient client = new HttpClient();
 
-        public async Task<EnumLine> AnalyzeLiveImage()
+        public async Task<object> AnalyzeSituation(bool isNodeDetection)
         {
             try
             {
-                var jsonOutput = await RequestImageAnalysis();
-                return AnalyzeJsonResponse(jsonOutput);
+                var jsonOutput = await CallYoloServer(isNodeDetection);
+                return AnalyzeJsonResponse(jsonOutput, isNodeDetection);
             }
             catch (Exception ex)
             {
@@ -28,11 +29,11 @@ namespace Detection_Yolo
             }
         }
 
-        private async Task<string> RequestImageAnalysis()
+        private async Task<string> CallYoloServer(bool isNodeDetection)
         {
             try
             {
-                string serverUrl = "http://localhost:5000/detect/1";
+                string serverUrl = $"http://localhost:5000/detect/{(isNodeDetection ? 2 : 1)}";
                 var response = await client.GetAsync(serverUrl);
                 string responseText = await response.Content.ReadAsStringAsync();
                 response.EnsureSuccessStatusCode();
@@ -40,12 +41,12 @@ namespace Detection_Yolo
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Fehler beim Senden der Analyseanfrage: {ex.Message}");
+                Console.WriteLine($"Error during Communication with YOLO Server: {ex.Message}");
                 return "Error";
             }
         }
 
-        private EnumLine AnalyzeJsonResponse(string jsonOutput)
+        private object AnalyzeJsonResponse(string jsonOutput, bool isNodeDetection)
         {
             try
             {
@@ -80,7 +81,18 @@ namespace Detection_Yolo
                     .ToList();
 
                 Console.WriteLine($"Detected Objects: {String.Join(", ", detectedObjects.Select(o => o.Label))}");
-                
+
+                if (isNodeDetection)
+                {
+                    return detectedObjects.Single().Label switch
+                    {
+                        "A" => EnumEndPoint.a,
+                        "B" => EnumEndPoint.b,
+                        "C" => EnumEndPoint.c,
+                        "DOT" => EnumEndPoint.empty,
+                    };
+                }
+
                 var lines = detectedObjects.Where(o => o.Label == "Line").OrderBy(o => o.Y2).ToList();
                 if (!lines.Any())
                 {
