@@ -36,7 +36,8 @@ namespace Linienverfolgung
         }
         public void DrehenRechts(int winkel, int resolution, int top_speed)
         {
-            const double spurweite_cm = 20;
+            if (winkel <= 0 || winkel >= 360) return;
+            const double spurweite_cm = 20.5;
             const double raddurchmesser_cm = 4.9;
             const int schritteProUmdrehung = 200;
 
@@ -51,7 +52,8 @@ namespace Linienverfolgung
 
         public void DrehenLinks(int winkel, int resolution, int top_speed)
         {
-            const double spurweite_cm = 20;
+            if (winkel <= 0 || winkel >= 360) return;
+            const double spurweite_cm = 20.5;
             const double raddurchmesser_cm = 4.9;
             const int schritteProUmdrehung = 200;
 

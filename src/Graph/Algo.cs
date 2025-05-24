@@ -12,12 +12,11 @@ public class Algo
     private Node currentNode;
     private int degree;
     private Yolo yolo = new Yolo();
-
-    
     private List<Node> allNodes = new List<Node>();
     private List<Node> visitedNodes = new List<Node>();
     private StepperMotor stepperMotor = new StepperMotor();
-
+    private I2c i2c;
+    
     public Algo(EnumDirection direction, EnumEndPoint endPoint)
     {
         this.direction = direction;
@@ -40,6 +39,31 @@ public class Algo
                           $"{currentNode.getAllLegalLines().Count} Linien");
     }
 
+    #region  Linienerkennung
+    private enum BH1750Pos
+    {
+        Front = 0b_0000_0001, RightUp = 0b_0000_0010, RightDown = 0b_0000_0100,
+        ControlRight = 0b_0000_1000, Center = 0b_0001_0000, ControlLeft = 0b_0010_0000,
+        LeftDown = 0b_0100_0000, LeftUp = 0b_1000_0000, all = 0b_1111_1111
+    }
+    
+    private enum Bh1750Array
+    {
+        Front, RightUp, RightDown, ControlRight, Center, ControlLeft, LeftDown, LeftUp
+    }
+    
+    private bool lineDetected()
+    {
+        i2c.ChooseChannel((byte)BH1750Pos.Front);
+        //i2c.WriteBh1750(0x1, 1); // Power ON ist glaubs nicht nötig
+        i2c.WriteBh1750(0x23, 20);
+        if (i2c.ReadBH1750() > i2c.Führgrösse)
+        {
+            return true;
+        }else { return false; }
+    }
+    #endregion
+
     public async Task goToNextPoint()
     {
         while (true)
@@ -59,12 +83,20 @@ public class Algo
                 if (angleDifference <= 180)
                 {
                     Console.WriteLine("Drehe nach rechts um " + angleDifference + "°");
-                    stepperMotor.DrehenRechts(angleDifference, 4, 400);
+                    stepperMotor.DrehenRechts(angleDifference - 10, 4, 400);
+                    while (!lineDetected())
+                    {
+                        stepperMotor.DrehenRechts(5, 4, 1000);
+                    }
                 }
                 else
                 {
                     Console.WriteLine("Drehe nach links um " + (360 - angleDifference) + "°");
-                    stepperMotor.DrehenLinks(360 - angleDifference, 4, 400);
+                    stepperMotor.DrehenLinks(360 + 10 - angleDifference, 4, 400);
+                    while (!lineDetected())
+                    {
+                        stepperMotor.DrehenLinks(5, 4, 1000);
+                    }
                 }
             }
             this.degree = selectetDegree;
@@ -224,10 +256,14 @@ private int getBestLine()
         while (!nodeAnalyser.isFinished())
         {
             int detectedAngle = nodeAnalyser.getNextLine();
-
             if (detectedAngle != -1)
             {
-                Line line = new Line(EnumLine.EmptyLine, currentNode.getId());
+                stepperMotor.DrehenRechts(5, 4, 1000);
+                EnumLine detectedLine = await yolo.AnalyzeLiveImage();
+                stepperMotor.DrehenRechts(10, 4, 1000);
+                if (detectedLine == EnumLine.Pylon || detectedLine == EnumLine.BarrierAndPylon)
+                    continue;
+                Line line = new Line(detectedLine, currentNode.getId());
                 currentNode.addLine(detectedAngle , line);
                 Console.WriteLine($"Linie erkannt bei {detectedAngle}°");
             }
