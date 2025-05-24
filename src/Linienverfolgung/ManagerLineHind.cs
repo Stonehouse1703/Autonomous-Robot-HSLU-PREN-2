@@ -15,22 +15,20 @@ namespace Linienverfolgung
             LineTracing lineTracing = new LineTracing();
 
 
+            // Fahre und wenn ein hinderniss kommt, beweltige es
             if (lineTracing.Start() == true)
             {
                 hindernisManager.Hindernis();
             }
-            else
-            {
-                Console.WriteLine("Endpunkt erreicht");
-            }
 
+            // fahre (wenn auf knoten skippe) und wenn noch eins kommt dann muss es ein pylon sein
             if (lineTracing.Start() == true)
             {
-                Console.WriteLine("Pylone erreicht erreicht");
+                Console.WriteLine("2. Objekt sprich Pylone erreicht !!");
             }
             else
             {
-                Console.WriteLine("Endpunkt erreicht");
+                Console.WriteLine("Node reached");
             }
         }
     }

@@ -62,7 +62,7 @@ namespace Detection_Yolo
                 var objects = data["objects"];
                 if (objects == null || !objects.HasValues)
                 {
-                    Console.WriteLine("Keine Objekte erkannt.");
+                    Console.WriteLine("YOLO hat keine Objekte erkannt.");
                     currentDistance = null;
                     return EnumLine.Unknown;
                 }

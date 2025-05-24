@@ -72,7 +72,7 @@ public class Algo
         {
             Node nextNode = new Node();
             int selectetDegree = getBestLine();
-            Console.WriteLine("Die beste Linie ist: " + selectetDegree);
+            Console.WriteLine("\n Die beste Linie ist: " + selectetDegree);
             
             Line selectetLine = currentNode.getLineByKey(selectetDegree);
             if (selectetLine == null)
@@ -109,7 +109,7 @@ public class Algo
             Console.WriteLine("Aktueller Winkel ist: " + this.degree);
             Console.WriteLine("Aktuelle Linie ist: " + selectetDegree);
             
-            Console.WriteLine("Färt blin vorwärts (weil sonst direkt wieder ein Punkt erkannt wird)");
+            Console.WriteLine("Färt biz vorwärts (weil sonst direkt wieder ein Punkt erkannt wird)");
             stepperMotor.Vorwärts(120, 4, 400);
             
             
@@ -264,13 +264,16 @@ private int getBestLine()
     {
         NodeAnalyser nodeAnalyser = new NodeAnalyser(this.degree);
 
+        Console.WriteLine($"\n\n AnalyzeNode:");
         while (!nodeAnalyser.isFinished())
         {
             int detectedAngle = nodeAnalyser.getNextLine();
             if (detectedAngle != -1)
             {
+                Console.WriteLine($"\n Analyzeline:");
                 stepperMotor.DrehenRechts(5, 4, 1000);
                 EnumLine detectedLine = (EnumLine)await yolo.AnalyzeSituation(false);
+                Console.WriteLine($"Interpreted linetype: {detectedLine}");
                 stepperMotor.DrehenRechts(10, 4, 1000);
                 if (detectedLine == EnumLine.Pylon || detectedLine == EnumLine.BarrierAndPylon)
                     continue;

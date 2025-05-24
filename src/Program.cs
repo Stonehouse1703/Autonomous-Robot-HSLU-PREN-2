@@ -46,8 +46,8 @@ public static class Program
         ManagerLineHind.start(); //Fahrzeug fährt an der Linie entlang und verschiebt Hindeerniss
         
         Algo algo = new Algo(direction, endPoint);
-        await algo.init(); 
         Console.WriteLine("Algo wird initialisiert");
+        await algo.init(); 
         await algo.goToNextPoint();
         Console.WriteLine(algo.ToString());
         
