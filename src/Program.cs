@@ -14,7 +14,6 @@ public static class Program
         
         Button button = new Button();
         Yolo yolo = new Yolo();
-        Light light = new Light();
         
         EnumDirection direction;
         EnumEndPoint endPoint;
@@ -23,6 +22,7 @@ public static class Program
         Console.WriteLine($"Ergebnis der Analyse: {result}");
         
         InitGPIO.Initialize();
+        Light.LightOff();
         Console.WriteLine("Drücke den Start, falls du für die kalibration bereit bist.");
         button.callibration();
         I2c.Instance.calibaration(); //Führgrösse für Linienverfolgung wird definiert
@@ -32,10 +32,10 @@ public static class Program
         Console.WriteLine("Wähle nun die richtung aus!");
         direction = button.Direction();
         Console.WriteLine("Richtung ist: " + direction);
-        light.LightForSecond(1);
+        Light.LightForSecond(1);
         Console.WriteLine("Wähle nun den Endpunkt aus!");
         endPoint = button.EndPoint();
-        light.LightForSecond(1);
+        Light.LightForSecond(1);
         Console.WriteLine("Endpunkt ist: " + endPoint);
         Console.WriteLine("Drücke den Start, um das Fahrzeug zu starten.");
         button.callibration();

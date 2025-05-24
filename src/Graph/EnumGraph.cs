@@ -9,10 +9,11 @@ public enum EnumDirection
 
 public enum EnumEndPoint
 {
-    a,
-    b,
-    c,
-    empty
+    A,
+    B,
+    C,
+    DOT,
+    unknown
 }
 
 public enum EnumLine

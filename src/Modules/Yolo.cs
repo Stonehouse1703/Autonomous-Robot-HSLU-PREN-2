@@ -84,12 +84,16 @@ namespace Detection_Yolo
 
                 if (isNodeDetection)
                 {
+                    if (!detectedObjects.Any())
+                        return EnumLine.Unknown;
+                    
                     return detectedObjects.Single().Label switch
                     {
-                        "A" => EnumEndPoint.a,
-                        "B" => EnumEndPoint.b,
-                        "C" => EnumEndPoint.c,
-                        "DOT" => EnumEndPoint.empty,
+                        "A" => EnumEndPoint.A,
+                        "B" => EnumEndPoint.B,
+                        "C" => EnumEndPoint.C,
+                        "DOT" => EnumEndPoint.DOT,
+                        _ => EnumLine.Unknown
                     };
                 }
 

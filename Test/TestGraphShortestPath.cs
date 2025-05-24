@@ -16,7 +16,7 @@ public class TestShortestWay
         ResetNodeIds();
         
         // Algo initialisieren
-        algo = new Algo(EnumDirection.left, EnumEndPoint.empty);
+        algo = new Algo(EnumDirection.left, EnumEndPoint.DOT);
 
         // Alle Nodes erstellen
         Node node0 = new Node();
@@ -106,9 +106,9 @@ public class TestShortestWay
         node7.addLine(292, line7_6);
         node7.addLine(180, line7_3);
 
-        node7.setEndPoint(EnumEndPoint.a);
-        node6.setEndPoint(EnumEndPoint.b);
-        node5.setEndPoint(EnumEndPoint.c);
+        node7.setEndPoint(EnumEndPoint.A);
+        node6.setEndPoint(EnumEndPoint.B);
+        node5.setEndPoint(EnumEndPoint.C);
         
         // Nodes zum Algorithmus hinzufügen
         algo.addNode(node0);
@@ -174,7 +174,7 @@ public class TestShortestWay
             actualPath += " -> " + algo.getCurrentNode().getId();
            
         
-            if(algo.getCurrentNode().getEndPoint() == EnumEndPoint.a)
+            if(algo.getCurrentNode().getEndPoint() == EnumEndPoint.A)
                 break;
         }
 
@@ -196,7 +196,7 @@ public class TestShortestWay
             algo.moveToNextPoint();
             actualPath += " -> " + algo.getCurrentNode().getId();
         
-            if(algo.getCurrentNode().getEndPoint() == EnumEndPoint.b)
+            if(algo.getCurrentNode().getEndPoint() == EnumEndPoint.B)
                 break;
         }
 
@@ -218,7 +218,7 @@ public class TestShortestWay
             algo.moveToNextPoint();
             actualPath += " -> " + algo.getCurrentNode().getId();
         
-            if(algo.getCurrentNode().getEndPoint() == EnumEndPoint.c)
+            if(algo.getCurrentNode().getEndPoint() == EnumEndPoint.C)
                 break;
         }
 
@@ -271,7 +271,7 @@ public class TestShortestWay
                 algo.moveToNextPoint();
                 actualPath += " -> " + algo.getCurrentNode().getId();
 
-                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.b)
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.B)
                     break;
             }
 
@@ -318,7 +318,7 @@ public class TestShortestWay
                 algo.moveToNextPoint();
                 actualPath += " -> " + algo.getCurrentNode().getId();
 
-                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.a)
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.A)
                     break;
             }
 
@@ -365,7 +365,7 @@ public class TestShortestWay
                 algo.moveToNextPoint();
                 actualPath += " -> " + algo.getCurrentNode().getId();
 
-                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.b)
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.B)
                     break;
             }
 
@@ -412,7 +412,7 @@ public class TestShortestWay
                 algo.moveToNextPoint();
                 actualPath += " -> " + algo.getCurrentNode().getId();
 
-                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.c)
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.C)
                     break;
             }
 
@@ -459,7 +459,7 @@ public class TestShortestWay
                 algo.moveToNextPoint();
                 actualPath += " -> " + algo.getCurrentNode().getId();
 
-                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.a)
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.A)
                     break;
             }
 
@@ -506,7 +506,7 @@ public class TestShortestWay
                 algo.moveToNextPoint();
                 actualPath += " -> " + algo.getCurrentNode().getId();
 
-                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.b)
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.B)
                     break;
             }
 
@@ -553,7 +553,7 @@ public class TestShortestWay
                 algo.moveToNextPoint();
                 actualPath += " -> " + algo.getCurrentNode().getId();
 
-                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.c)
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.C)
                     break;
             }
 
@@ -592,7 +592,7 @@ public class TestShortestWay
                 algo.moveToNextPoint();
                 actualPath += " -> " + algo.getCurrentNode().getId();
 
-                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.c)
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.C)
                     break;
             }
 
@@ -647,7 +647,7 @@ public class TestShortestWay
 
                 Console.WriteLine(algo.getCurrentNode().getId());
                 
-                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.c)
+                if (algo.getCurrentNode().getEndPoint() == EnumEndPoint.C)
                     break;
             }
 
@@ -671,7 +671,7 @@ public class TestBestWay
 
         ResetNodeIds();
 
-        algo = new Algo(EnumDirection.left, EnumEndPoint.empty);
+        algo = new Algo(EnumDirection.left, EnumEndPoint.DOT);
 
         Node node0 = new Node(); // Startknoten (ID 0)
         Node node1 = new Node(); // Links (ID 1)

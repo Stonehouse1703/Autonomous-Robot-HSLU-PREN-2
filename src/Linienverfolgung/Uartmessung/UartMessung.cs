@@ -70,7 +70,7 @@ namespace Linienverfolgung
                         distance = (data_sorted[1] << 8) + data_sorted[2];
                         if (distance == 0)
                         {
-                            Console.WriteLine("Kein Hindernis erkannt oder außerhalb des Messbereichs");
+                            //Console.WriteLine("Kein Hindernis erkannt oder außerhalb des Messbereichs");
                         }
                         else if (distance < 50)
                         {
@@ -81,7 +81,7 @@ namespace Linienverfolgung
                             }
                             break;
                         }
-                        Console.WriteLine($"Average Distance: {distance}mm");
+                        //Console.WriteLine($"Average Distance: {distance}mm");
                         //if (distance < 100)
                         //{
                         //    slow = true;

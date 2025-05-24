@@ -1,5 +1,6 @@
 using System.Drawing;
 using Detection_Yolo;
+using Init_Gpio;
 using Linienverfolgung;
 using PWM_Kamera;
 
@@ -112,7 +113,7 @@ public class Algo
             stepperMotor.Vorwärts(120, 4, 400);
             
             
-            Console.WriteLine("Fahre Linie entlang");
+            Console.WriteLine("Fahre Linie entlang\n\n");
             ManagerLineHind.start();
             
             
@@ -120,16 +121,18 @@ public class Algo
 
             if (nextNode.getId() > 1) // Erste 2 Knoten sind eh nicht endknoten -> skip camera check
             {
-                stepperMotor.Rückwärts(200, 4, 400);
+                stepperMotor.Rückwärts(450, 4, 400);
                 PwmHelper.SetServoAngle(35);
                 EnumEndPoint detectedEndPoint = (EnumEndPoint)await yolo.AnalyzeSituation(true);
-                stepperMotor.Vorwärts(200, 4, 400);
+                Console.WriteLine($"Detected Nodetype {detectedEndPoint.ToString()}");
+                stepperMotor.Vorwärts(450, 4, 400);
                 PwmHelper.SetServoAngle(5);
                 
                 this.currentNode.setEndPoint(detectedEndPoint);
                 if(this.endPoint == detectedEndPoint)
                 {
                     Console.WriteLine("Ziel erreicht");
+                    Light.LightOn();
                     return;
                 }
             }

@@ -5,7 +5,7 @@ public class Node
     private static int nextId = 0; // Dadurch geht ID immer 1 hoch -> also 0, 1, 2, 3, ...
     private int id;
     private int linesCount;
-    private EnumEndPoint endPoint = EnumEndPoint.empty;
+    private EnumEndPoint endPoint = EnumEndPoint.DOT;
     
     private Dictionary<int, Line> lines = new Dictionary<int, Line>();
 

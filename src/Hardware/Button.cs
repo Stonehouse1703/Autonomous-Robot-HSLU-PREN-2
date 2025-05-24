@@ -32,17 +32,17 @@ public class Button
         {
             if (InitGPIO.gpio.Read(InitGPIO.Start) == PinValue.Low)
             {
-                return EnumEndPoint.a;
+                return EnumEndPoint.A;
             }
 
             if (InitGPIO.gpio.Read(InitGPIO.Wahl_A) == PinValue.Low)
             {
-                return EnumEndPoint.b;
+                return EnumEndPoint.B;
             }
 
             if (InitGPIO.gpio.Read(InitGPIO.Wahl_B) == PinValue.Low)
             {
-                return EnumEndPoint.c;
+                return EnumEndPoint.C;
             }
         }
     }
