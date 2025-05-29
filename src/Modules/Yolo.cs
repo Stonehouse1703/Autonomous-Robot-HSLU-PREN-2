@@ -119,6 +119,14 @@ namespace Detection_Yolo
                 bool foundNode = false;
                 bool foundBarrier = false;
                 EnumLine result = EnumLine.Unknown;
+                
+                Console.WriteLine("Gefilterte Objekte:");
+                Console.WriteLine("--------------------------------------------------");
+                Console.WriteLine("Line:" + foundLine);
+                Console.WriteLine("Pylon:" + foundPylon);
+                Console.WriteLine("Node:" + foundNode);
+                Console.WriteLine("Barrier:" + foundBarrier);
+                Console.WriteLine("--------------------------------------------------");
 
                 foreach (var obj in filteredObjects)
                 {

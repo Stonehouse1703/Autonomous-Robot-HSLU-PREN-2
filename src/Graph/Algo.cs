@@ -85,7 +85,8 @@ public class Algo
                 if (angleDifference <= 180)
                 {
                     Console.WriteLine("Drehe nach rechts um " + angleDifference + "°");
-                    stepperMotor.DrehenRechts(angleDifference - 15, 4, 400);
+                    stepperMotor.DrehenLinks(-15, 4, 1000);
+                    stepperMotor.DrehenRechts(angleDifference , 4, 1000);
                     while (!lineDetected())
                     {
                         stepperMotor.DrehenRechts(5, 4, 1000);
@@ -96,7 +97,8 @@ public class Algo
                 else
                 {
                     Console.WriteLine("Drehe nach links um " + (360 - angleDifference) + "°");
-                    stepperMotor.DrehenLinks(360 + 15 - angleDifference, 4, 400);
+                    stepperMotor.DrehenRechts(15, 4, 1000);
+                    stepperMotor.DrehenLinks(360 - angleDifference, 4, 1000);
                     while (!lineDetected())
                     {
                         stepperMotor.DrehenLinks(5, 4, 1000);
@@ -115,7 +117,6 @@ public class Algo
             
             Console.WriteLine("Fahre Linie entlang\n\n");
             ManagerLineHind.start();
-            
             
             selectetLine.setEndPoint(nextNode.getId());
 
