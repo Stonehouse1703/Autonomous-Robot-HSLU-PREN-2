@@ -72,7 +72,7 @@ namespace Linienverfolgung
                         {
                             //Console.WriteLine("Kein Hindernis erkannt oder außerhalb des Messbereichs");
                         }
-                        else if (distance < 50)
+                        else if (distance < 27)
                         {
                             //Event das ein Hindernis erkannt wurde, wurde ausgelöst
                             if (Detected != null)

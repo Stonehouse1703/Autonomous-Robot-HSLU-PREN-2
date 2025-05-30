@@ -36,6 +36,13 @@ public class NodeAnalyser
     {
         while (stepsTaken <= totalSteps)
         {
+            if (totalSteps / 2 - 2 == stepsTaken)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    step();
+                }
+            }
             if (lineDetected())
             {
                 int detectedAt = currentDegree;

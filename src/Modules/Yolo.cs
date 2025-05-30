@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using PREN_Roboter.Graph;
 
@@ -86,8 +85,17 @@ namespace Detection_Yolo
                 {
                     if (!detectedObjects.Any())
                         return EnumLine.Unknown;
-                    
-                    return detectedObjects.Single().Label switch
+
+                    var priorityLabels = new[] { "A", "B", "C", "DOT" };
+
+                    var prioritizedNode = priorityLabels
+                        .Select(label => detectedObjects.FirstOrDefault(obj => obj.Label == label))
+                        .FirstOrDefault(obj => obj != null);
+
+                    if (prioritizedNode == null)
+                        return EnumLine.Unknown;
+
+                    return prioritizedNode.Label switch
                     {
                         "A" => EnumEndPoint.A,
                         "B" => EnumEndPoint.B,
@@ -119,14 +127,6 @@ namespace Detection_Yolo
                 bool foundNode = false;
                 bool foundBarrier = false;
                 EnumLine result = EnumLine.Unknown;
-                
-                Console.WriteLine("Gefilterte Objekte:");
-                Console.WriteLine("--------------------------------------------------");
-                Console.WriteLine("Line:" + foundLine);
-                Console.WriteLine("Pylon:" + foundPylon);
-                Console.WriteLine("Node:" + foundNode);
-                Console.WriteLine("Barrier:" + foundBarrier);
-                Console.WriteLine("--------------------------------------------------");
 
                 foreach (var obj in filteredObjects)
                 {
@@ -150,13 +150,20 @@ namespace Detection_Yolo
                         foundLine = true;
                     }
                 }
-                
+
                 if (!foundNode)
                 {
                     currentDistance = null;
                 }
 
-                // Analyzed all relevant objects, now draw conclusion
+                Console.WriteLine("Gefilterte Objekte:");
+                Console.WriteLine("--------------------------------------------------");
+                Console.WriteLine("Line:" + foundLine);
+                Console.WriteLine("Pylon:" + foundPylon);
+                Console.WriteLine("Node:" + foundNode);
+                Console.WriteLine("Barrier:" + foundBarrier);
+                Console.WriteLine("--------------------------------------------------");
+
                 if (foundPylon)
                 {
                     return foundBarrier ? EnumLine.BarrierAndPylon : EnumLine.Pylon;
@@ -173,7 +180,6 @@ namespace Detection_Yolo
                 {
                     return EnumLine.Unknown;
                 }
-
             }
             catch (Exception ex)
             {

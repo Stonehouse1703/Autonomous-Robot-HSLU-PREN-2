@@ -38,7 +38,7 @@ namespace Linienverfolgung
             heben.Hindernisheben();
             stepperMotor.DrehenRechts(180, 4, 400); //Jeweils Winkel statt Schritte
 
-            stepperMotor.Rückwärts(300, 4, 400);
+            stepperMotor.Rückwärts(300, 4, 1000);
             heben.SenkenBisUnten();
             hubmagnet.Rückstellen();
             Thread.Sleep(1000);
@@ -46,9 +46,9 @@ namespace Linienverfolgung
 
             heben.HebeBisOben();
             hubmagnet.Ausstossen();
-            stepperMotor.Rückwärts(100, 4, 400);
+            stepperMotor.Rückwärts(100, 4, 1000);
 
-            stepperMotor.DrehenLinks(180, 4, 400);  //Jeweils Winkel statt Schritte
+            stepperMotor.DrehenLinks(180, 4, 1000);  //Jeweils Winkel statt Schritte
             heben.SenkenBisUnten();
             Console.WriteLine("Hindernisbewältigung abgeschlossen.");
         }

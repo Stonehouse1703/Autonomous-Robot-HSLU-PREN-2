@@ -3,6 +3,7 @@ using Init_Gpio;
 using Linienverfolgung;
 using PREN_Roboter.Graph;
 using PREN_Roboter.Util;
+using PWM_Kamera;
 
 
 namespace PREN_Roboter;
@@ -14,14 +15,22 @@ public static class Program
         
         Button button = new Button();
         Yolo yolo = new Yolo();
+        Heben heben = new Heben();
         
         EnumDirection direction;
         EnumEndPoint endPoint;
+        
         
         EnumLine result = (EnumLine)await yolo.AnalyzeSituation(false);
         Console.WriteLine($"Ergebnis der Analyse: {result}");
         
         InitGPIO.Initialize();
+        
+        heben.HebeBisOben();
+        heben.SenkenBisUnten();
+        PwmHelper.SetServoAngle(5);
+
+        
         Light.LightOff();
         Console.WriteLine("Drücke den Start, falls du für die kalibration bereit bist.");
         button.callibration();
@@ -50,6 +59,5 @@ public static class Program
         await algo.init(); 
         await algo.goToNextPoint();
         Console.WriteLine(algo.ToString());
-        
     }
 }
