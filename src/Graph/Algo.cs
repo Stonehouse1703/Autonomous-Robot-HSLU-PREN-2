@@ -178,7 +178,7 @@ private int getBestLine()
         return degreeLine;
     }
 
-    const int tolerance = 15;
+    const int tolerance = 5;
 
     int comingFrom = (this.degree + 180) % 360;
 

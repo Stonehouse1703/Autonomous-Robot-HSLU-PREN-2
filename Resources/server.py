@@ -12,7 +12,7 @@ app = Flask(__name__)
 # Modelle laden
 base_path = os.path.expanduser("~/Desktop/Resources")
 model1 = YOLO(os.path.join(base_path, "object.onnx"))
-model2 = YOLO(os.path.join(base_path, "point.onnx"))
+model2 = YOLO(os.path.join(base_path, "weights.pt"))
 
 # Speicherverzeichnis für Bilder
 save_dir = os.path.join(os.path.expanduser("~"), "Desktop", "camera_captures")
@@ -52,8 +52,14 @@ def run_detection(model_instance):
         img = Image.open(BytesIO(jpeg_bytes))
         frame = np.array(img)
 
+        # Bild zuschneiden: nur mittlerer Bereich (40% der Breite)
+        height, width, _ = frame.shape
+        left = int(width * 0.3)
+        right = int(width * 0.7)
+        frame = frame[:, left:right]
+
         # Bildanalyse mit YOLO
-        results = model_instance(frame, verbose=False, conf=0.5)
+        results = model_instance(frame, verbose=False, conf=0.2)
 
         object_list = []
         for box in results[0].boxes:

@@ -115,7 +115,7 @@ namespace Detection_Yolo
 
                 var bottomLine = lines.Last();
                 float middleX = (bottomLine.X1 + bottomLine.X2) / 2;
-                float tolerance = 800 * 0.1f;
+                float tolerance = 800 * 0.9f;
 
                 var filteredObjects = detectedObjects
                     .Where(o => (o.X1 + o.X2) / 2 >= (middleX - tolerance) && (o.X1 + o.X2) / 2 <= (middleX + tolerance))

@@ -28,7 +28,7 @@ namespace Linienverfolgung
             Console.WriteLine("Hindernisbewältigung gestartet...");
             heben.SenkenBisUnten();
             heben.HebeBisOben();
-            stepperMotor.Vorwärts(85, 4, 800);
+            stepperMotor.Vorwärts(100, 4, 800);
             // heben.HebeBisOben();
 
             hubmagnet.Rückstellen();
