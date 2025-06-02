@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Device.Gpio;
 
 using Init_Gpio;
+using System.Drawing;
 
 namespace Linienverfolgung
 {
@@ -14,6 +15,17 @@ namespace Linienverfolgung
     {
 
         private readonly GpioController gpio = InitGPIO.gpio;
+        private I2c i2c = I2c.Instance;
+        private enum BH1750Pos
+        {
+            Front = 0b_0000_0001, RightUp = 0b_0000_0010, RightDown = 0b_0000_0100,
+            ControlRight = 0b_0000_1000, Center = 0b_0001_0000, ControlLeft = 0b_0010_0000,
+            LeftDown = 0b_0100_0000, LeftUp = 0b_1000_0000, all = 0b_1111_1111
+        }
+        private enum Bh1750Array
+        {
+            RightUp, RightDown, ControlRight, ControlLeft, LeftDown, LeftUp, Center, Front
+        }
 
         public void Vorwärts(int steps, int resolution, int delayMin)
         {
@@ -24,7 +36,6 @@ namespace Linienverfolgung
             FühreSchritteAus(calculatetSteps, delayMin);
             setSteps(0, 1);
         }
-
         public void Rückwärts(int steps, int resolution, int delayMin)
         {
             int calculatetSteps = setSteps(steps, resolution);
@@ -68,11 +79,11 @@ namespace Linienverfolgung
 
         private void FühreSchritteAus(int steps, int delayMin)
         {
-            int accelSteps = 200;
-            int decelSteps = 200;
+            int accelSteps = 500;
+            int decelSteps = 500;
             int delayMax = 2000;
-            
-            for (int stepsCount = 0;  stepsCount < steps; stepsCount++)
+
+            for (int stepsCount = 0; stepsCount < steps; stepsCount++)
             {
                 int delay;
                 if (stepsCount < accelSteps) // Beschleunigung
@@ -91,6 +102,7 @@ namespace Linienverfolgung
                 }
                 gpio.Write(InitGPIO.Step_L, PinValue.High);
                 gpio.Write(InitGPIO.Step_R, PinValue.High);
+                
                 DelayMicroseconds(delay);
 
                 gpio.Write(InitGPIO.Step_L, PinValue.Low);

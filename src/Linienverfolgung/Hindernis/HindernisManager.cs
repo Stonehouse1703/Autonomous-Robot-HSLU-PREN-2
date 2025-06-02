@@ -17,6 +17,7 @@ namespace Linienverfolgung
         private readonly GpioController gpio = InitGPIO.gpio;
         private UartMessung subsonic = UartMessung.Subsonic;
 
+
         public HindernisManager()
         {
             heben = new Heben();
@@ -43,7 +44,7 @@ namespace Linienverfolgung
             {
                 Console.WriteLine("Keine Pylone erkannt");
 
-                stepperMotor.Vorwärts(100, 4, 800);
+                stepperMotor.Vorwärts(100, 4, 500);
                 // heben.HebeBisOben();
 
                 hubmagnet.Rückstellen();
@@ -52,9 +53,9 @@ namespace Linienverfolgung
 
                 Thread.Sleep(1000);
                 heben.Hindernisheben();
-                stepperMotor.DrehenRechts(180, 4, 400); //Jeweils Winkel statt Schritte
+                stepperMotor.DrehenRechts(178, 4, 500); //Jeweils Winkel statt Schritte
 
-                stepperMotor.Rückwärts(300, 4, 1000);
+                stepperMotor.Rückwärts(300, 4, 500);
                 heben.SenkenBisUnten();
                 hubmagnet.Rückstellen();
                 Thread.Sleep(1000);
@@ -62,9 +63,9 @@ namespace Linienverfolgung
 
                 heben.HebeBisOben();
                 hubmagnet.Ausstossen();
-                stepperMotor.Rückwärts(100, 4, 1000);
+                stepperMotor.Rückwärts(100, 4, 500);
 
-                stepperMotor.DrehenLinks(180, 4, 1000);  //Jeweils Winkel statt Schritte
+                stepperMotor.DrehenLinks(178, 4, 500);  //Jeweils Winkel statt Schritte
                 heben.SenkenBisUnten();
                 heben.Hindernisheben();
                 Console.WriteLine("Hindernisbewältigung abgeschlossen.");
@@ -72,7 +73,7 @@ namespace Linienverfolgung
             else
             {
                 Console.WriteLine("Pylone erkannt");
-                stepperMotor.DrehenRechts(180, 4, 400);
+                stepperMotor.DrehenRechts(180, 4, 500);
             }
         }
     }

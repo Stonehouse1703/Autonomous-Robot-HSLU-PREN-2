@@ -13,6 +13,7 @@ namespace Linienverfolgung
         {
             HindernisManager hindernisManager = new HindernisManager();
             LineTracing lineTracing = new LineTracing();
+            StepperMotor stepperMotor = new StepperMotor();
 
 
             // Fahre und wenn ein hinderniss kommt, beweltige es
@@ -25,6 +26,7 @@ namespace Linienverfolgung
             if (lineTracing.Start() == true)
             {
                 Console.WriteLine("2. Objekt sprich Pylone erreicht !!");
+                stepperMotor.DrehenRechts(180, 4, 400);
             }
             else
             {

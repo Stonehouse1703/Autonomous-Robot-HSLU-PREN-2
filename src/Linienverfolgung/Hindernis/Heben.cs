@@ -35,7 +35,7 @@ namespace Linienverfolgung
             Console.WriteLine("Heben kurz oben...");
             gpio.Write(InitGPIO.Heben_IN2, PinValue.Low);
             gpio.Write(InitGPIO.Heben_IN1, PinValue.High);
-            Thread.Sleep(600); 
+            Thread.Sleep(500); 
 
             Console.WriteLine("oben");
             gpio.Write(InitGPIO.Heben_IN1, PinValue.Low);
