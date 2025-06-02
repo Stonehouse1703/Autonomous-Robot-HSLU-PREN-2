@@ -68,39 +68,34 @@ namespace Linienverfolgung
 
         private void FühreSchritteAus(int steps, int delayMin)
         {
-            int stepsBremsen = 200;
-            int delayMax = 1000;
-            double k = 10; // Anstiegsgeschwindigkeit
-            int stepsCount = 0;
-
-
-            for (; stepsCount < (steps - stepsBremsen); stepsCount++)
+            int accelSteps = 200;
+            int decelSteps = 200;
+            int delayMax = 2000;
+            
+            for (int stepsCount = 0;  stepsCount < steps; stepsCount++)
             {
-                double delay = delayMin + (delayMax - delayMin) * Math.Exp(-k * stepsCount / stepsBremsen);
-
+                int delay;
+                if (stepsCount < accelSteps) // Beschleunigung
+                {
+                    float factor = (float)stepsCount / accelSteps;
+                    delay = (int)(delayMax - (delayMax - delayMin) * factor);
+                }
+                else if (stepsCount >= steps - decelSteps) // Verzögerung
+                {
+                    float factor = (float)(steps - stepsCount) / decelSteps;
+                    delay = (int)(delayMax - (delayMax - delayMin) * factor);
+                }
+                else // konstante Geschwindigkeit
+                {
+                    delay = delayMin;
+                }
                 gpio.Write(InitGPIO.Step_L, PinValue.High);
                 gpio.Write(InitGPIO.Step_R, PinValue.High);
-                DelayMicroseconds((int)delay);
+                DelayMicroseconds(delay);
 
                 gpio.Write(InitGPIO.Step_L, PinValue.Low);
                 gpio.Write(InitGPIO.Step_R, PinValue.Low);
-                DelayMicroseconds((int)delay);
-            }
-
-            for (int i = 0; stepsCount <= steps; stepsCount++)
-            {
-                double progress = (double)i / stepsBremsen;
-
-                double delay = delayMin + (delayMax - delayMin) * (1 - Math.Exp(-k * progress));
-
-                gpio.Write(InitGPIO.Step_L, PinValue.High);
-                gpio.Write(InitGPIO.Step_R, PinValue.High);
-                DelayMicroseconds((int)delay);
-
-                gpio.Write(InitGPIO.Step_L, PinValue.Low);
-                gpio.Write(InitGPIO.Step_R, PinValue.Low);
-                DelayMicroseconds((int)delay);
-                i++;
+                DelayMicroseconds(delay);
             }
 
         }

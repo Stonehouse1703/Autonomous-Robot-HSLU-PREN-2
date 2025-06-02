@@ -22,8 +22,8 @@ namespace Linienverfolgung
     internal class LineTracing
     {
         public event PointEventHandler? Detected;
-        private UartMessung uartMessung; //evt in der Funktion start definieren
         private I2c i2c = I2c.Instance;                    //Instanz von I2C
+        private UartMessung subsonic = UartMessung.Subsonic;
         private StepperMotor steppermotor = new StepperMotor();
 
         private enum BH1750Pos
@@ -242,9 +242,9 @@ namespace Linienverfolgung
 
                     integral = Math.Clamp(integral, -100, 100);
                    
-                    if (uartMessung.Distance < slowDistance && uartMessung.Distance != 0)
+                    if (subsonic.Distance < slowDistance && subsonic.Distance != 0)
                     {//wird langsamer sobald eine Hindernis erkennt wird
-                        slow = (slowDistance - uartMessung.Distance) * slowFactorUart;
+                        slow = (slowDistance - subsonic.Distance) * slowFactorUart;
                     }
                     //else if (bh1750Values[(int)Bh1750Array.Front] < i2c.Regelgrösse)
                     //{//wird langsamer sobald der Sensor vorne nicht mehr auf der Linie ist
@@ -276,13 +276,13 @@ namespace Linienverfolgung
         }
         public bool Start()
         {
-            uartMessung = new UartMessung();
+            subsonic.StarteMessung();
             // Ultraschallsensor Hinderniserkannt Event abbonieren
-            uartMessung.Detected += HindernisDetected;
+            subsonic.Detected += HindernisDetected;
             // Punkt erkannt von Hindernis abboniert
-            Detected += uartMessung.PointDetacted;
+            Detected += subsonic.PointDetacted;
 
-            Thread threadUltraschall = new Thread(uartMessung.StarteMessung);  //Thread für Sensormessung
+            Thread threadUltraschall = new Thread(subsonic.StarteMessung);  //Thread für Sensormessung
             threadUltraschall.Priority = ThreadPriority.Highest;
             threadUltraschall.Start();
 

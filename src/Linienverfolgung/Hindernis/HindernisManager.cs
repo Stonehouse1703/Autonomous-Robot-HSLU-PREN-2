@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Device.Gpio;
+using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -14,6 +15,7 @@ namespace Linienverfolgung
         private readonly Hubmagnet hubmagnet;
         private readonly StepperMotor stepperMotor;
         private readonly GpioController gpio = InitGPIO.gpio;
+        private UartMessung subsonic = UartMessung.Subsonic;
 
         public HindernisManager()
         {
@@ -22,35 +24,56 @@ namespace Linienverfolgung
             stepperMotor = new StepperMotor();
         }
 
-        public void Hindernis() //Zum fahrren folgendes MItgeben: 1. Anzahl Schritte 2. Schrittauflösung 3. kürzeste Pausenzeit in mS z.B. 1
+        public void Hindernis() //Zum fahren folgendes MItgeben: 1. Anzahl Schritte 2. Schrittauflösung 3. kürzeste Pausenzeit in mS z.B. 1
         {
             // gibt true zurück sobald das Programm fertig ist mit dem Hindernis erkennen.
             Console.WriteLine("Hindernisbewältigung gestartet...");
             heben.SenkenBisUnten();
             heben.HebeBisOben();
-            stepperMotor.Vorwärts(100, 4, 800);
-            // heben.HebeBisOben();
 
-            hubmagnet.Rückstellen();
-            heben.SenkenBisUnten();
-            hubmagnet.Ausstossen();
-            Thread.Sleep(1000);
-            heben.Hindernisheben();
-            stepperMotor.DrehenRechts(180, 4, 400); //Jeweils Winkel statt Schritte
+            int distance = subsonic.OneMeasure();
+            while(distance == 1)
+            {
+                Console.WriteLine("falsche Uart Messung");
+                Thread.Sleep(100);
+                distance = subsonic.OneMeasure();
+                
+            }
+            if (distance > 100 || distance == 0)
+            {
+                Console.WriteLine("Keine Pylone erkannt");
 
-            stepperMotor.Rückwärts(300, 4, 1000);
-            heben.SenkenBisUnten();
-            hubmagnet.Rückstellen();
-            Thread.Sleep(1000);
+                stepperMotor.Vorwärts(100, 4, 800);
+                // heben.HebeBisOben();
+
+                hubmagnet.Rückstellen();
+                heben.SenkenBisUnten();
+                hubmagnet.Ausstossen();
+
+                Thread.Sleep(1000);
+                heben.Hindernisheben();
+                stepperMotor.DrehenRechts(180, 4, 400); //Jeweils Winkel statt Schritte
+
+                stepperMotor.Rückwärts(300, 4, 1000);
+                heben.SenkenBisUnten();
+                hubmagnet.Rückstellen();
+                Thread.Sleep(1000);
 
 
-            heben.HebeBisOben();
-            hubmagnet.Ausstossen();
-            stepperMotor.Rückwärts(100, 4, 1000);
+                heben.HebeBisOben();
+                hubmagnet.Ausstossen();
+                stepperMotor.Rückwärts(100, 4, 1000);
 
-            stepperMotor.DrehenLinks(180, 4, 1000);  //Jeweils Winkel statt Schritte
-            heben.SenkenBisUnten();
-            Console.WriteLine("Hindernisbewältigung abgeschlossen.");
+                stepperMotor.DrehenLinks(180, 4, 1000);  //Jeweils Winkel statt Schritte
+                heben.SenkenBisUnten();
+                heben.Hindernisheben();
+                Console.WriteLine("Hindernisbewältigung abgeschlossen.");
+            }
+            else
+            {
+                Console.WriteLine("Pylone erkannt");
+                stepperMotor.DrehenRechts(180, 4, 400);
+            }
         }
     }
 }

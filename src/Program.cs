@@ -28,6 +28,7 @@ public static class Program
         
         heben.HebeBisOben();
         heben.SenkenBisUnten();
+        heben.Hindernisheben(); 
         PwmHelper.SetServoAngle(5);
 
         
