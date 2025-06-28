@@ -60,7 +60,6 @@ namespace Linienverfolgung
             gpio.Write(InitGPIO.DIR_R, PinValue.High);
             FühreSchritteAus(steps, top_speed);
         }
-
         public void DrehenLinks(int winkel, int resolution, int top_speed)
         {
             if (winkel <= 0 || winkel >= 360) return;
@@ -76,7 +75,6 @@ namespace Linienverfolgung
             gpio.Write(InitGPIO.DIR_R, PinValue.Low);
             FühreSchritteAus(steps, top_speed);
         }
-
         private void FühreSchritteAus(int steps, int delayMin)
         {
             int accelSteps = 500;
@@ -152,6 +150,56 @@ namespace Linienverfolgung
             long ticks = microseconds * (System.Diagnostics.Stopwatch.Frequency / 1_000_000);
 
             while (sw.ElapsedTicks < ticks) { }
+        }
+
+        public void TurnUntilLineDetected(bool direction)
+        {
+            /* Turn until Front sensor is detected
+             * 
+             * Parameter:
+             *  bool direction: 1 turns to right, 0 turns to left
+             * */
+            int sensorValue;
+            int state = 0;
+            /*Front Sensor start to measure*/
+            i2c.ChooseChannel((byte)BH1750Pos.Front); 
+            i2c.WriteBh1750(0x13, 20);
+
+            if (direction)            
+            {
+                gpio.Write(InitGPIO.DIR_L, PinValue.High);
+                gpio.Write(InitGPIO.DIR_R, PinValue.High);
+            }
+            else
+            {
+                gpio.Write(InitGPIO.DIR_L, PinValue.Low);
+                gpio.Write(InitGPIO.DIR_R, PinValue.Low);
+            }
+
+            while (true)
+            {
+                i2c.ChooseChannel((byte)BH1750Pos.Front);
+                sensorValue = i2c.ReadBH1750();
+                if(sensorValue < i2c.Regelgrösse && state == 0)
+                {
+                    /*Sensor befindet sich neben der Linie*/
+                    state = 1;
+                }else if(sensorValue > i2c.Regelgrösse && state == 1)
+                {
+                    /*Sensor befindet sich wieder auf der Linie*/
+                    break;
+                }
+                gpio.Write(InitGPIO.Step_L, PinValue.High);
+                gpio.Write(InitGPIO.Step_R, PinValue.High);
+                DelayMicroseconds(800);
+                gpio.Write(InitGPIO.Step_L, PinValue.Low);
+                gpio.Write(InitGPIO.Step_R, PinValue.Low);
+                DelayMicroseconds(800);
+
+            }
+            i2c.ChooseChannel((byte)BH1750Pos.Front); // Alle Helligkeitssensoren auswählen
+            i2c.WriteBh1750(0x0, 1); // Schaltet alle Sensoren in den PowerDown modus
+
         }
 
     }

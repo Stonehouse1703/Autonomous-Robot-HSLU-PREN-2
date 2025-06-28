@@ -53,6 +53,7 @@ namespace Linienverfolgung
 
                 Thread.Sleep(1000);
                 heben.Hindernisheben();
+                //stepperMotor.TurnUntilLineDetected(true);
                 stepperMotor.DrehenRechts(178, 4, 500); //Jeweils Winkel statt Schritte
 
                 stepperMotor.Rückwärts(300, 4, 500);
@@ -65,6 +66,7 @@ namespace Linienverfolgung
                 hubmagnet.Ausstossen();
                 stepperMotor.Rückwärts(100, 4, 500);
 
+                //stepperMotor.TurnUntilLineDetected(false);
                 stepperMotor.DrehenLinks(178, 4, 500);  //Jeweils Winkel statt Schritte
                 heben.SenkenBisUnten();
                 heben.Hindernisheben();
@@ -73,6 +75,7 @@ namespace Linienverfolgung
             else
             {
                 Console.WriteLine("Pylone erkannt");
+                //stepperMotor.TurnUntilLineDetected(true);
                 stepperMotor.DrehenRechts(180, 4, 500);
             }
         }

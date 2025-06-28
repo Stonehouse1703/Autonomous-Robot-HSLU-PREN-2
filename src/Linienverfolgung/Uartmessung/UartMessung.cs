@@ -27,7 +27,6 @@ namespace Linienverfolgung
             punktErkannt = false;
             //slow = false;
 
-
             byte[] data_unsorted = new byte[4];
             byte[] data_sorted = new byte[4];
             int bytesRead = 0;
@@ -39,76 +38,81 @@ namespace Linienverfolgung
 
             while (!punktErkannt)
             {
-
-                bytesRead = myPort.Read(data_unsorted, 0, 4);
-
-                int index = bytesRead;
-                if (bytesRead >= 4)
+                try
                 {
-                    index = (bytesRead - 4);
-                }
+                    bytesRead = myPort.Read(data_unsorted, 0, 4);
 
-                for (; index >= 0; index--)
-                {
-                    data_sorted[0] = data_unsorted[index];
+                    int index = bytesRead;
+                    if (bytesRead >= 4)
+                    {
+                        index = (bytesRead - 4);
+                    }
+
+                    for (; index >= 0; index--)
+                    {
+                        data_sorted[0] = data_unsorted[index];
+                        if (data_sorted[0] == 0xFF)
+                        {
+                            break;
+                        }
+                    }
                     if (data_sorted[0] == 0xFF)
                     {
-                        break;
+                        data_sorted[1] = data_unsorted[index + 1];
+                        data_sorted[2] = data_unsorted[index + 2];
+                        data_sorted[3] = data_unsorted[index + 3];
+
+                        int sum;
+                        float distanceRaw;
+                        float distanceSum = 0;
+
+                        sum = data_sorted[0] + data_sorted[1] + data_sorted[2] & 0x00ff;
+
+                        if (sum == data_sorted[3])
+                        {
+                            distanceRaw = (data_sorted[1] << 8) + data_sorted[2];
+                            distanceBuffer[bufferIndex] = distanceRaw;
+                            bufferIndex = (bufferIndex + 1) % bufferSize;
+
+                            if (bufferIndex == 0)
+                            {
+                                bufferFull = true;
+                            }
+                            if (bufferFull)
+                            {
+                                for (int i = 0; i < bufferSize; i++)
+                                {
+                                    distanceSum += distanceBuffer[i];
+                                }
+                                distance = (int)distanceSum / bufferSize;
+                                if (distance == 0)
+                                {
+                                    //Console.WriteLine("Kein Hindernis erkannt oder außerhalb des Messbereichs");
+                                }
+                                else if (distance < 47)
+                                {
+                                    //Event das ein Hindernis erkannt wurde, wurde ausgelöst
+                                    if (Detected != null)
+                                    {
+                                        Detected();
+                                    }
+                                    break;
+                                }
+                            }
+                            //Console.WriteLine($"Average Distance: {distance}mm");
+                            //if (distance < 100)
+                            //{
+                            //    slow = true;
+                            //}
+                        }
+                        else
+                        {
+                            Console.WriteLine("Checksum not correct");
+                        }
                     }
                 }
-                if (data_sorted[0] == 0xFF)
-                {
-                    data_sorted[1] = data_unsorted[index + 1];
-                    data_sorted[2] = data_unsorted[index + 2];
-                    data_sorted[3] = data_unsorted[index + 3];
-
-                    int sum;
-                    float distanceRaw;
-                    float distanceSum = 0;
-
-                    sum = data_sorted[0] + data_sorted[1] + data_sorted[2] & 0x00ff;
-
-                    if (sum == data_sorted[3])
-                    {
-                        distanceRaw = (data_sorted[1] << 8) + data_sorted[2];
-                        distanceBuffer[bufferIndex] = distanceRaw;
-                        bufferIndex = (bufferIndex + 1) % bufferSize;
-
-                        if (bufferIndex == 0)
-                        {
-                            bufferFull = true;
-                        }
-                        if (bufferFull)
-                        {
-                            for (int i = 0; i < bufferSize; i++)
-                            {
-                                distanceSum += distanceBuffer[i];
-                            }
-                            distance = (int)distanceSum / bufferSize;
-                            if (distance == 0)
-                            {
-                                //Console.WriteLine("Kein Hindernis erkannt oder außerhalb des Messbereichs");
-                            }
-                            else if (distance < 45)
-                            {
-                                //Event das ein Hindernis erkannt wurde, wurde ausgelöst
-                                if (Detected != null)
-                                {
-                                    Detected();
-                                }
-                                break;
-                            }
-                        }
-                        Console.WriteLine($"Average Distance: {distance}mm");
-                        //if (distance < 100)
-                        //{
-                        //    slow = true;
-                        //}
-                    }
-                    else
-                    {
-                        Console.WriteLine("Checksum not correct");
-                    }
+                catch (Exception e) {
+                    Console.WriteLine($"Unexpected Exception: {e.Message}");
                 }
                 Thread.Sleep(50);
             }

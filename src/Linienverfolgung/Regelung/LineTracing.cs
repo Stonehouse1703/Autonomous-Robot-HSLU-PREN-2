@@ -43,6 +43,8 @@ namespace Linienverfolgung
         private int speedLeft = 2000;   //default Speed
         private static Resolution resolution = Resolution.QuarterStep;
 
+
+        //enum
         private enum BH1750Pos
         {
             Front = 0b_0000_0001, RightUp = 0b_0000_0010, RightDown = 0b_0000_0100,
@@ -124,7 +126,25 @@ namespace Linienverfolgung
                 DelayMicroseconds(speedLeft);
             }
         }
-
+        private void ReadBH1750Values(int[] bh1750Values)
+        {
+            i2c.ChooseChannel((byte)BH1750Pos.Front);
+            bh1750Values[(int)Bh1750Array.Front] = i2c.ReadBH1750();
+            i2c.ChooseChannel((byte)BH1750Pos.RightUp);
+            bh1750Values[(int)Bh1750Array.RightUp] = i2c.ReadBH1750();
+            i2c.ChooseChannel((byte)BH1750Pos.RightDown);
+            bh1750Values[(int)Bh1750Array.RightDown] = i2c.ReadBH1750();
+            i2c.ChooseChannel((byte)BH1750Pos.ControlRight);
+            bh1750Values[(int)Bh1750Array.ControlRight] = i2c.ReadBH1750();
+            i2c.ChooseChannel((byte)BH1750Pos.Center);
+            bh1750Values[(int)Bh1750Array.Center] = i2c.ReadBH1750();
+            i2c.ChooseChannel((byte)BH1750Pos.ControlLeft);
+            bh1750Values[(int)Bh1750Array.ControlLeft] = i2c.ReadBH1750();
+            i2c.ChooseChannel((byte)BH1750Pos.LeftDown);
+            bh1750Values[(int)Bh1750Array.LeftDown] = i2c.ReadBH1750();
+            i2c.ChooseChannel((byte)BH1750Pos.LeftUp);
+            bh1750Values[(int)Bh1750Array.LeftUp] = i2c.ReadBH1750();
+        }
         private float CalculatePosition(int[] bh1750Values)
         {
             int[] positionweights = { -3, -2, -1, 1, 2, 3 }; // Gewichtung je nach Sensor
@@ -138,8 +158,6 @@ namespace Linienverfolgung
             return (float)weightedSum / total;
 
         }
-        //Control Loop
-
         private int Linecorrection(int[] bh1750Values)
         {
             /*
@@ -154,17 +172,17 @@ namespace Linienverfolgung
                     {
                         return 1;
                     }
-                    else if (i >= (int)Bh1750Array.ControlLeft && i < 10)
+                    else if (i >= (int)Bh1750Array.ControlLeft)
                     {
                         return 2;
-          
+
                     }
                 }
             }
             return 0;
-
-  
         }
+        //Control Loop
+
         private void ControlLoop()
         {
             //Regel Parameter
@@ -173,11 +191,11 @@ namespace Linienverfolgung
             const int maxValue = 2000; //minimum Speed
 
             int Kp = 90;
-            int Kd = 1000;
+            int Kd = 800;
 
             //Rampe Parameter
             int slowDistance = 250;       //Distanz ab wann das Fahrzeug langsamer fahren soll
-            int slowFactorUart = 10;          // Faktor wie fest abgebremst werden soll
+            int slowFactorUart = 20;          // Faktor wie fest abgebremst werden soll
 
             //Variabeln
             bool lineNotDetectedMode = false;
@@ -199,23 +217,7 @@ namespace Linienverfolgung
 
             while (!point && !hindernisDetected)
             {
-
-                i2c.ChooseChannel((byte)BH1750Pos.Front);
-                bh1750Values[(int)Bh1750Array.Front] = i2c.ReadBH1750();
-                i2c.ChooseChannel((byte)BH1750Pos.RightUp);
-                bh1750Values[(int)Bh1750Array.RightUp] = i2c.ReadBH1750();
-                i2c.ChooseChannel((byte)BH1750Pos.RightDown);
-                bh1750Values[(int)Bh1750Array.RightDown] = i2c.ReadBH1750();
-                i2c.ChooseChannel((byte)BH1750Pos.ControlRight);
-                bh1750Values[(int)Bh1750Array.ControlRight] = i2c.ReadBH1750();
-                i2c.ChooseChannel((byte)BH1750Pos.Center);
-                bh1750Values[(int)Bh1750Array.Center] = i2c.ReadBH1750();
-                i2c.ChooseChannel((byte)BH1750Pos.ControlLeft);
-                bh1750Values[(int)Bh1750Array.ControlLeft] = i2c.ReadBH1750();
-                i2c.ChooseChannel((byte)BH1750Pos.LeftDown);
-                bh1750Values[(int)Bh1750Array.LeftDown] = i2c.ReadBH1750();
-                i2c.ChooseChannel((byte)BH1750Pos.LeftUp);
-                bh1750Values[(int)Bh1750Array.LeftUp] = i2c.ReadBH1750();
+                ReadBH1750Values(bh1750Values);
 
                 //Überprüft ob sich ein Sensor auf der Linie befindet
                 lineDetected = false;
@@ -258,13 +260,13 @@ namespace Linienverfolgung
                         slow = (slowDistance - subsonic.Distance) * slowFactorUart;
                     }
 
-                    speedRightBare = baseSpeed + (int)correction;
-                    speedLeftBare = baseSpeed - (int)correction;
+                    speedRightBare = baseSpeed + (int)correction + (int)slow;
+                    speedLeftBare = baseSpeed - (int)correction + (int)slow;
 
-                    speedRight = Math.Clamp(speedRightBare, minValue, maxValue) + (int)slow;
-                    speedLeft = Math.Clamp(speedLeftBare, minValue, maxValue) + (int)slow;
+                    speedRight = Math.Clamp(speedRightBare, minValue, maxValue) ;
+                    speedLeft = Math.Clamp(speedLeftBare, minValue, maxValue) ;
                 }
-                else if(lineDetected == false || lineNotDetectedMode == true)
+                else if (lineDetected == false || lineNotDetectedMode == true)
                 { /*Falls keine Linie mehr erkannt wird fährt er Rückwärt und misst die welcher Sensor als erstes angibt, damit weis er auf welche Seite er korrigieren muss.
                    * Danach dreht er sich so lange bis der Sensor vorne angibt.
                    */
@@ -274,26 +276,29 @@ namespace Linienverfolgung
                     speedLeft = 600;
                     speedRight = 600;
 
-                    if(lineCorrectionValue == 0)
+                    if (lineCorrectionValue == 0)
                     {
                         lineCorrectionValue = Linecorrection(bh1750Values);
                     }
 
-                    if (bh1750Values[(int)Bh1750Array.Center] > i2c.Regelgrösse)
+                    if ((bh1750Values[(int)Bh1750Array.Center] > i2c.Regelgrösse) && lineCorrectionValue != 0)
                     {
                         gpio.Write(InitGPIO.DIR_L, PinValue.High);  //Vorwärts fahren
                         gpio.Write(InitGPIO.DIR_R, PinValue.Low);
-                        if(lineCorrectionValue == 1)
-                        {
-                            speedLeft = 400;
-                            speedRight = 2000;
-                        }
-                        else if(lineCorrectionValue == 2)
+                        if (lineCorrectionValue == 1)
                         {
                             speedLeft = 2000;
-                            speedRight = 400;
+                            speedRight = 300;
                         }
-                        while (bh1750Values[(int)Bh1750Array.Front] < i2c.Regelgrösse) { }
+                        else if (lineCorrectionValue == 2)
+                        {
+                            speedLeft = 300;
+                            speedRight = 2000;
+                        }
+                        while (bh1750Values[(int)Bh1750Array.Front] < i2c.Regelgrösse)
+                        {
+                            ReadBH1750Values(bh1750Values);
+                        }
                         lineCorrectionValue = 0;
                         lineNotDetectedMode = false;
                     }
