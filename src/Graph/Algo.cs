@@ -91,7 +91,7 @@ public class Algo
                     {
                         stepperMotor.DrehenRechts(5, 4, 400);
                     }
-                    stepperMotor.DrehenRechts(3, 4, 400);
+                    stepperMotor.DrehenRechts(5, 4, 400);
 
                 }
                 else
@@ -103,7 +103,7 @@ public class Algo
                     {
                         stepperMotor.DrehenLinks(5, 4, 400);
                     }
-                    stepperMotor.DrehenLinks(3, 4, 400);
+                    stepperMotor.DrehenLinks(5, 4, 400);
 
                 }
             }
@@ -271,16 +271,14 @@ private int getBestLine()
             int detectedAngle = nodeAnalyser.getNextLine();
             if (detectedAngle != -1)
             {
-                Console.WriteLine($"\n Analyzeline:");
-                stepperMotor.DrehenRechts(5, 4, 400);
-                EnumLine detectedLine = (EnumLine)await yolo.AnalyzeSituation(false);
-                Console.WriteLine($"Interpreted linetype: {detectedLine}");
-                stepperMotor.DrehenRechts(10, 4, 400);
-                if (detectedLine == EnumLine.Pylon || detectedLine == EnumLine.BarrierAndPylon)
+                EnumLine detectedLineState = (EnumLine)await yolo.AnalyzeSituation(false);
+                Console.WriteLine($"{detectedLineState} Linie erkannt bei {detectedAngle}°\n\n");
+                
+                if (detectedLineState == EnumLine.Pylon || detectedLineState == EnumLine.BarrierAndPylon)
                     continue;
-                Line line = new Line(detectedLine, currentNode.getId());
+                
+                Line line = new Line(detectedLineState, currentNode.getId());
                 currentNode.addLine(detectedAngle , line);
-                Console.WriteLine($"Linie erkannt bei {detectedAngle}°");
             }
         }
     }

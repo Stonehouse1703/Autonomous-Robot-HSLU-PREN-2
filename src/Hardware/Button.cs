@@ -11,7 +11,7 @@ public class Button
         {
             if (InitGPIO.gpio.Read(InitGPIO.Start) == PinValue.Low)
             {
-                return EnumDirection.left;
+                return EnumDirection.right;
             }
 
             if (InitGPIO.gpio.Read(InitGPIO.Wahl_A) == PinValue.Low)
@@ -21,7 +21,7 @@ public class Button
 
             if (InitGPIO.gpio.Read(InitGPIO.Wahl_B) == PinValue.Low)
             {
-                return EnumDirection.right;
+                return EnumDirection.left;
             }
         }
     }

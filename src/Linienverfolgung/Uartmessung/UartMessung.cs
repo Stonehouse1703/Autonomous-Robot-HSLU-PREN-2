@@ -99,7 +99,7 @@ namespace Linienverfolgung
                                 break;
                             }
                         }
-                        Console.WriteLine($"Average Distance: {distance}mm");
+                        //Console.WriteLine($"Average Distance: {distance}mm");
                         //if (distance < 100)
                         //{
                         //    slow = true;
