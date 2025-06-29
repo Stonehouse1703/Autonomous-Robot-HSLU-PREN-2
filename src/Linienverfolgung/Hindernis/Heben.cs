@@ -44,6 +44,7 @@ namespace Linienverfolgung
         public void SenkenBisUnten()
         {
             StepperMotor stepperMotor = new StepperMotor();
+            Hubmagnet hubmagnet = new Hubmagnet();
 
             Console.WriteLine("Senken bis Endanschlag unten...");
             gpio.Write(InitGPIO.Heben_IN1, PinValue.Low);
@@ -51,21 +52,25 @@ namespace Linienverfolgung
             Thread.Sleep(50); // save EMV problems with DC_moto
 
             /*Wenn nach 5 Sekunden, der Endanschlag nicht angibt fährt er wieder nach oben und ein wenig zurück*/
-            var timeout = TimeSpan.FromSeconds(5);
+            var timeout = TimeSpan.FromSeconds(3);
             var stopwatch = Stopwatch.StartNew();
 
             while (gpio.Read(InitGPIO.Endanschlag_unten) == PinValue.High)
             {
                 if (stopwatch.Elapsed > timeout)
                 {
+                    hubmagnet.Ausstossen();
                     Console.WriteLine("Timeout! Endanschlag unten wurde nicht erreicht.");
                     HebeBisOben();
                     stepperMotor.Rückwärts(20, 4, 800);
-                    Console.WriteLine("Senken bis Endanschlag unten...");
+
+                    hubmagnet.Rückstellen();
 
                     gpio.Write(InitGPIO.Heben_IN1, PinValue.Low);
                     gpio.Write(InitGPIO.Heben_IN2, PinValue.High);
+                    Console.WriteLine("Senken bis Endanschlag unten...");
                     Thread.Sleep(50); // save EMV problems with DC_moto
+                    stopwatch = Stopwatch.StartNew();
                 }
                 Thread.Sleep(5);
             }
