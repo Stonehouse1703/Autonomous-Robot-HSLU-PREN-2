@@ -253,18 +253,23 @@ namespace Linienverfolgung
                     
                     previousPosition = position;
 
-                    slow = 0;                                                   //slow factor for subsonic
+                    //slow = 0;                                                   //slow factor for subsonic
 
                     if (subsonic.Distance < slowDistance && subsonic.Distance != 0)
                     {//wird langsamer sobald eine Hindernis erkennt wird
-                        slow = (slowDistance - subsonic.Distance) * slowFactorUart;
+                        SetResolution(Resolution.EighthStep);
+                        //slow = (slowDistance - subsonic.Distance) * slowFactorUart;
+                    }
+                    else
+                    {
+                        SetResolution(resolution);
                     }
 
-                    speedRightBare = baseSpeed + (int)correction + (int)slow;
-                    speedLeftBare = baseSpeed - (int)correction + (int)slow;
+                    speedRightBare = baseSpeed + (int)correction;
+                    speedLeftBare = baseSpeed - (int)correction;
 
-                    speedRight = Math.Clamp(speedRightBare, minValue, maxValue) ;
-                    speedLeft = Math.Clamp(speedLeftBare, minValue, maxValue) ;
+                    speedRight = Math.Clamp(speedRightBare, minValue, maxValue);
+                    speedLeft = Math.Clamp(speedLeftBare, minValue, maxValue);
                 }
                 else if (lineDetected == false || lineNotDetectedMode == true)
                 { /*Falls keine Linie mehr erkannt wird fährt er Rückwärt und misst die welcher Sensor als erstes angibt, damit weis er auf welche Seite er korrigieren muss.
