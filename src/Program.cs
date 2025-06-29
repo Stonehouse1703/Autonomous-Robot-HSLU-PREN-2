@@ -37,18 +37,22 @@ public static class Program
         button.callibration();
         I2c.Instance.calibaration(); //Führgrösse für Linienverfolgung wird definiert
         Console.WriteLine("Kalibration abgeschlossen.");
+        Light.LightForSecond(1);
         
         #region Buttons
         Console.WriteLine("Wähle nun die richtung aus!");
         direction = button.Direction();
         Console.WriteLine("Richtung ist: " + direction);
         Light.LightForSecond(1);
+        
         Console.WriteLine("Wähle nun den Endpunkt aus!");
         endPoint = button.EndPoint();
-        Light.LightForSecond(1);
         Console.WriteLine("Endpunkt ist: " + endPoint);
         Console.WriteLine("Drücke den Start, um das Fahrzeug zu starten.");
+        Light.LightForSecond(1);
+        
         button.callibration();
+        Thread.Sleep(500);
         Console.WriteLine("Leeeeets gooo!");
         #endregion Buttons
         

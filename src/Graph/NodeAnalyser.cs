@@ -10,6 +10,8 @@ public class NodeAnalyser
     private int totalSteps;
     private StepperMotor steppermotor = new StepperMotor();
     private I2c i2c;
+    private int lastdetectedLineDegrees = -99;
+    
     private enum BH1750Pos
     {
         Front = 0b_0000_0001, RightUp = 0b_0000_0010, RightDown = 0b_0000_0100,
@@ -36,48 +38,43 @@ public class NodeAnalyser
     {
         while (stepsTaken <= totalSteps)
         {
-            if (totalSteps / 2 - 2 == stepsTaken)
-            {
-                for (int i = 0; i < 5; i++)
-                {
-                    step();
-                }
-            }
+            TurnIncrement(1);
             if (lineDetected())
             {
-                int detectedAt = currentDegree;
-                for (int i = 0; i < 3; i++)
+                if ((totalSteps / 2) - 3 < stepsTaken && stepsTaken < (totalSteps / 2 ) + 3)
                 {
-                    currentDegree = (currentDegree + ROTATION_STEP) % 360;
-                    stepsTaken++;
-                }     
-                return detectedAt;
+                    Console.WriteLine($"Skipped origin line {stepsTaken} near {totalSteps / 2}");
+                    continue;
+                }
+                
+                // Add a step to be in middle of line.
+                TurnIncrement(1);
+                var detectedLine = currentDegree % 360;
+                lastdetectedLineDegrees = detectedLine;
+                Console.WriteLine($"NodeAnalyzer: Line detected at {detectedLine}");
+                return detectedLine;
             }
-            step();
         }
-        for (int i = 0; i < 3; i++)
-        {
-            step();
-        }
-        // 360° erreicht, keine weitere Linie
         return -1;
     }
-    private void step()
+    private void TurnIncrement(int times)
     {
-        
-        steppermotor.DrehenRechts(ROTATION_STEP,4,400);
-        currentDegree = (currentDegree + ROTATION_STEP) % 360;
-        stepsTaken++;
+        steppermotor.DrehenRechts(ROTATION_STEP * times,4,400);
+        currentDegree = (currentDegree + ROTATION_STEP * times) % 360;
+        stepsTaken += times;
     }
+    
     private bool lineDetected()
     {
         i2c.ChooseChannel((byte)BH1750Pos.Front);
         //i2c.WriteBh1750(0x1, 1); // Power ON ist glaubs nicht nötig
         i2c.WriteBh1750(0x23, 20);
-        if (i2c.ReadBH1750() > i2c.Führgrösse)
-        {
-            return true;
-        }else { return false; }
+
+        var stillSameLine = (currentDegree - 20) < lastdetectedLineDegrees
+                            && lastdetectedLineDegrees < currentDegree + 20;
+        
+        // only detect line if it is not the same as last detected
+        return i2c.ReadBH1750() > i2c.Führgrösse && !stillSameLine;
     }
     public bool isFinished()
     {
