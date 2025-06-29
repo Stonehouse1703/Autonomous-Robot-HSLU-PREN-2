@@ -4,14 +4,11 @@ public class NodeAnalyser
 {
     private static int ROTATION_STEP = 5;
     private static int tolerance = 20; 
-    private int startDegree;
-    private int currentDegree;
-    private int stepsTaken;
-    private int totalSteps;
-    private StepperMotor steppermotor = new StepperMotor();
+    private StepperMotor steppermotor;
     private I2c i2c;
-    private int lastdetectedLineDegrees = -99;
-    
+    private double lastdetectedLineDegrees = -99;
+    private double madeDegrees;
+
     private enum BH1750Pos
     {
         Front = 0b_0000_0001, RightUp = 0b_0000_0010, RightDown = 0b_0000_0100,
@@ -22,46 +19,37 @@ public class NodeAnalyser
     {
         Front, RightUp, RightDown, ControlRight, Center, ControlLeft, LeftDown, LeftUp
     }
-    public NodeAnalyser(int startDegree)
+    public NodeAnalyser(StepperMotor stepperMotor)
     {
         if (360 % ROTATION_STEP != 0)
             throw new Exception("Rotation step must divide 360 exactly");
 
-        this.startDegree = startDegree;
-        this.currentDegree = startDegree;
-        this.stepsTaken = 0;
-        this.totalSteps = 360 / ROTATION_STEP;
+        steppermotor = stepperMotor;
         this.i2c = I2c.Instance;
     }
     // Gibt den nächsten Winkel zurück, an dem eine Linie erkannt wurde – oder -1, wenn keine mehr.
     public int getNextLine()
     {
-        while (stepsTaken <= totalSteps)
+        while (madeDegrees <= 360)
         {
-            TurnIncrement(1);
+            madeDegrees += steppermotor.TurnSmallToRight();
             if (lineDetected())
             {
-                if ((totalSteps / 2) - 3 < stepsTaken && stepsTaken < (totalSteps / 2 ) + 3)
+                // 30 Grad Kegel wo origin line ignoriert wird
+                if ( 180 - 15 < this.madeDegrees && this.madeDegrees < 180 + 15)
                 {
-                    Console.WriteLine($"Skipped origin line {stepsTaken} near {totalSteps / 2}");
+                    Console.WriteLine($"Skipped origin line {this.madeDegrees}");
                     continue;
                 }
                 
                 // Add a step to be in middle of line.
-                TurnIncrement(1);
-                var detectedLine = currentDegree % 360;
-                lastdetectedLineDegrees = detectedLine;
-                Console.WriteLine($"NodeAnalyzer: Line detected at {detectedLine}");
-                return detectedLine;
+                madeDegrees += steppermotor.TurnSmallToRight();
+                lastdetectedLineDegrees = madeDegrees;
+                Console.WriteLine($"NodeAnalyzer: Line detected at {steppermotor.GlobalDegrees}");
+                return (int)steppermotor.GlobalDegrees;
             }
         }
         return -1;
-    }
-    private void TurnIncrement(int times)
-    {
-        steppermotor.DrehenRechts(ROTATION_STEP * times,4,400);
-        currentDegree = (currentDegree + ROTATION_STEP * times) % 360;
-        stepsTaken += times;
     }
     
     private bool lineDetected()
@@ -70,14 +58,14 @@ public class NodeAnalyser
         //i2c.WriteBh1750(0x1, 1); // Power ON ist glaubs nicht nötig
         i2c.WriteBh1750(0x23, 20);
 
-        var stillSameLine = (currentDegree - 20) < lastdetectedLineDegrees
-                            && lastdetectedLineDegrees < currentDegree + 20;
+        var stillSameLine = (madeDegrees - 15) < lastdetectedLineDegrees
+                            && lastdetectedLineDegrees < madeDegrees + 15;
         
         // only detect line if it is not the same as last detected
         return i2c.ReadBH1750() > i2c.Führgrösse && !stillSameLine;
     }
     public bool isFinished()
     {
-        return stepsTaken >= totalSteps;
+        return madeDegrees >= 360;
     }
 }

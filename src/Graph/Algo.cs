@@ -11,7 +11,6 @@ public class Algo
     private EnumDirection direction;
     private EnumEndPoint endPoint;
     private Node currentNode;
-    private int degree;
     private Yolo yolo = new Yolo();
     private List<Node> allNodes = new List<Node>();
     private List<Node> visitedNodes = new List<Node>();
@@ -22,7 +21,6 @@ public class Algo
     {
         this.direction = direction;
         this.endPoint = endPoint;
-        this.degree = 0;
         this.i2c = I2c.Instance;
     }
 
@@ -79,13 +77,12 @@ public class Algo
                 throw new InvalidOperationException("No line found for the given degree");
 
             // Rotation in die gewünschte Richtung
-            int angleDifference = (selectetDegree - this.degree + 360) % 360;
+            int angleDifference = (selectetDegree - (int)stepperMotor.GlobalDegrees + 360) % 360;
             if (angleDifference != 0)
             {
                 if (angleDifference <= 180)
                 {
                     Console.WriteLine("Drehe nach rechts um " + angleDifference + "°");
-                    stepperMotor.DrehenLinks(20, 4, 400);
                     stepperMotor.DrehenRechts(angleDifference , 4, 400);
                     while (!lineDetected())
                     {
@@ -97,7 +94,6 @@ public class Algo
                 else
                 {
                     Console.WriteLine("Drehe nach links um " + (360 - angleDifference) + "°");
-                    stepperMotor.DrehenRechts(20, 4, 400);
                     stepperMotor.DrehenLinks(360 - angleDifference, 4, 400);
                     while (!lineDetected())
                     {
@@ -107,15 +103,14 @@ public class Algo
 
                 }
             }
-            this.degree = selectetDegree;
-            Console.WriteLine("Aktueller Winkel ist: " + this.degree);
+            Console.WriteLine("Aktueller Winkel ist: " + stepperMotor.GlobalDegrees);
             Console.WriteLine("Aktuelle Linie ist: " + selectetDegree);
             
             Console.WriteLine("Färt biz vorwärts (weil sonst direkt wieder ein Punkt erkannt wird)");
             stepperMotor.Vorwärts(120, 4, 400);
             
             
-            Console.WriteLine("Fahre Linie entlang\n\n");
+            Console.WriteLine($"Fahre Linie mit {stepperMotor.GlobalDegrees} grad entlang\n\n");
             ManagerLineHind.start();
             
             selectetLine.setEndPoint(nextNode.getId());
@@ -143,8 +138,7 @@ public class Algo
             lineForBack.setEndPoint(currentNode.getId());
             this.currentNode = nextNode;
             this.currentNode.addLine((selectetDegree + 180) % 360, lineForBack);
-            this.degree = selectetDegree;
-            await nodeAnalyser();
+            await nodeAnalyser().ConfigureAwait(false);
             visitedNodes.Add(currentNode);
         }
     }
@@ -180,18 +174,18 @@ private int getBestLine()
 
     const int tolerance = 5;
 
-    int comingFrom = (this.degree + 180) % 360;
+    int comingFrom = ((int)stepperMotor.GlobalDegrees + 180) % 360;
 
     // Zielrichtung anhand EnumDirection
     int targetOffset = direction switch
     {
-        EnumDirection.left => 45,
+        EnumDirection.right => 45,
         EnumDirection.middle => 0,
-        EnumDirection.right => 315,
+        EnumDirection.left => 315,
         _ => throw new ArgumentException("Invalid direction")
     };
 
-    int targetDegree = (this.degree + targetOffset) % 360;
+    int targetDegree = ((int)stepperMotor.GlobalDegrees + targetOffset) % 360;
 
     int bestDegree = -1;
     int smallestDiff = int.MaxValue;
@@ -263,9 +257,9 @@ private int getBestLine()
 
     private async Task nodeAnalyser()
     {
-        NodeAnalyser nodeAnalyser = new NodeAnalyser(this.degree);
+        NodeAnalyser nodeAnalyser = new NodeAnalyser(stepperMotor);
 
-        Console.WriteLine($"\n\n AnalyzeNode:");
+        Console.WriteLine($"\n\n AnalyzeNode looking at degree {stepperMotor.GlobalDegrees}:");
         while (!nodeAnalyser.isFinished())
         {
             int detectedAngle = nodeAnalyser.getNextLine();
@@ -330,7 +324,7 @@ private int getBestLine()
 
     public override string ToString()
     {
-        string result = $"[Algo] Aktueller Punkt: {currentNode}, Richtung: {direction}, Endpunkt: {endPoint}, Grad: {degree}\n";
+        string result = $"[Algo] Aktueller Punkt: {currentNode}, Richtung: {direction}, Endpunkt: {endPoint}, Grad: {stepperMotor.GlobalDegrees}\n";
         result += "[Algo] Besuchte Knoten:\n";
         
         foreach (var node in visitedNodes)

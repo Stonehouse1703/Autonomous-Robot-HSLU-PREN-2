@@ -11,11 +11,18 @@ using System.Drawing;
 
 namespace Linienverfolgung
 {
-    internal class StepperMotor
+    public class StepperMotor
     {
 
         private readonly GpioController gpio = InitGPIO.gpio;
         private I2c i2c = I2c.Instance;
+        const double spurweite_cm = 20.5;
+        const double raddurchmesser_cm = 4.9;
+        const int schritteProUmdrehung = 200;
+        private double globalDegrees = 0;
+        
+        public double GlobalDegrees => globalDegrees;
+        
         private enum BH1750Pos
         {
             Front = 0b_0000_0001, RightUp = 0b_0000_0010, RightDown = 0b_0000_0100,
@@ -45,13 +52,28 @@ namespace Linienverfolgung
             FühreSchritteAus(calculatetSteps, delayMin);
             setSteps(0, 1);
         }
-        public void DrehenRechts(int winkel, int resolution, int top_speed)
+
+        public double TurnSmallToRight()
+        {
+            var psteps = 5;
+            var resolution = 4;
+            var top_speed = 400;
+            double degreePerStep = 0.439;
+            
+            var steps = setSteps(psteps, resolution);
+            gpio.Write(InitGPIO.DIR_L, PinValue.High);
+            gpio.Write(InitGPIO.DIR_R, PinValue.High);
+            FühreSchritteAus(steps, top_speed);
+            this.globalDegrees = (globalDegrees + psteps * degreePerStep) % 360;
+            return psteps * degreePerStep;
+        }
+        
+        public void DrehenRechts(double winkel, int resolution, int top_speed)
         {
             if (winkel <= 0 || winkel >= 360) return;
-            const double spurweite_cm = 20.5;
-            const double raddurchmesser_cm = 4.9;
-            const int schritteProUmdrehung = 200;
 
+            globalDegrees = (globalDegrees + winkel + 360) % 360;
+            
             double radUmdrehungen = (winkel * spurweite_cm) / (360.0 * raddurchmesser_cm);
             int steps = (int)(radUmdrehungen * schritteProUmdrehung);
 
@@ -60,13 +82,12 @@ namespace Linienverfolgung
             gpio.Write(InitGPIO.DIR_R, PinValue.High);
             FühreSchritteAus(steps, top_speed);
         }
-        public void DrehenLinks(int winkel, int resolution, int top_speed)
+        public void DrehenLinks(double winkel, int resolution, int top_speed)
         {
             if (winkel <= 0 || winkel >= 360) return;
-            const double spurweite_cm = 20.5;
-            const double raddurchmesser_cm = 4.9;
-            const int schritteProUmdrehung = 200;
 
+            globalDegrees = (globalDegrees - winkel + 360) % 360;
+            
             double radUmdrehungen = (winkel * spurweite_cm) / (360.0 * raddurchmesser_cm);
             int steps = (int)(radUmdrehungen * schritteProUmdrehung);
 
