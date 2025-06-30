@@ -53,18 +53,29 @@ namespace Linienverfolgung
             setSteps(0, 1);
         }
 
-        public double TurnSmallToRight()
+        public double TurnSmall(bool toRight = true)
         {
             var psteps = 5;
             var resolution = 4;
             var top_speed = 400;
             double degreePerStep = 0.439;
+
+            PinValue direction;
+            if (toRight)
+            {
+                direction = PinValue.High;
+                this.globalDegrees = (globalDegrees + psteps * degreePerStep) % 360;
+            }
+            else
+            {
+                direction = PinValue.Low;
+                this.globalDegrees = (globalDegrees - psteps * degreePerStep) % 360;
+            }
             
             var steps = setSteps(psteps, resolution);
-            gpio.Write(InitGPIO.DIR_L, PinValue.High);
-            gpio.Write(InitGPIO.DIR_R, PinValue.High);
+            gpio.Write(InitGPIO.DIR_L, direction);
+            gpio.Write(InitGPIO.DIR_R, direction);
             FühreSchritteAus(steps, top_speed);
-            this.globalDegrees = (globalDegrees + psteps * degreePerStep) % 360;
             return psteps * degreePerStep;
         }
         

@@ -32,7 +32,7 @@ public class NodeAnalyser
     {
         while (madeDegrees <= 360)
         {
-            madeDegrees += steppermotor.TurnSmallToRight();
+            madeDegrees += steppermotor.TurnSmall();
             if (lineDetected())
             {
                 // 30 Grad Kegel wo origin line ignoriert wird
@@ -43,9 +43,9 @@ public class NodeAnalyser
                 }
                 
                 // Add a step to be in middle of line.
-                madeDegrees += steppermotor.TurnSmallToRight();
+                madeDegrees += steppermotor.TurnSmall();
                 lastdetectedLineDegrees = madeDegrees;
-                Console.WriteLine($"NodeAnalyzer: Line detected at {steppermotor.GlobalDegrees}");
+                Console.WriteLine($"\n\nNodeAnalyzer: Line detected at {steppermotor.GlobalDegrees}");
                 return (int)steppermotor.GlobalDegrees;
             }
         }

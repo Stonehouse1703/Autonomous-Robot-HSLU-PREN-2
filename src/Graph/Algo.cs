@@ -82,25 +82,23 @@ public class Algo
             {
                 if (angleDifference <= 180)
                 {
-                    Console.WriteLine("Drehe nach rechts um " + angleDifference + "°");
+                    //Console.WriteLine("Drehe nach rechts um " + angleDifference + "°");
                     stepperMotor.DrehenRechts(angleDifference , 4, 400);
                     while (!lineDetected())
                     {
-                        stepperMotor.DrehenRechts(5, 4, 400);
+                        stepperMotor.TurnSmall();
                     }
-                    stepperMotor.DrehenRechts(5, 4, 400);
-
+                    stepperMotor.TurnSmall();
                 }
                 else
                 {
-                    Console.WriteLine("Drehe nach links um " + (360 - angleDifference) + "°");
+                    //Console.WriteLine("Drehe nach links um " + (360 - angleDifference) + "°");
                     stepperMotor.DrehenLinks(360 - angleDifference, 4, 400);
                     while (!lineDetected())
                     {
-                        stepperMotor.DrehenLinks(5, 4, 400);
+                        stepperMotor.TurnSmall(false);
                     }
-                    stepperMotor.DrehenLinks(5, 4, 400);
-
+                    stepperMotor.TurnSmall(false);
                 }
             }
             Console.WriteLine("Aktueller Winkel ist: " + stepperMotor.GlobalDegrees);
@@ -117,11 +115,15 @@ public class Algo
 
             if (nextNode.getId() > 1) // Erste 2 Knoten sind eh nicht endknoten -> skip camera check
             {
-                stepperMotor.Rückwärts(550, 4, 400);
-                PwmHelper.SetServoAngle(50);
+                stepperMotor.Rückwärts(290, 4, 400);
+                PwmHelper.SetServoAngle(30);
+                Thread.Sleep(10);
+                PwmHelper.SetServoAngle(70);
                 EnumEndPoint detectedEndPoint = (EnumEndPoint)await yolo.AnalyzeSituation(true);
                 Console.WriteLine($"Detected Nodetype {detectedEndPoint.ToString()}");
-                stepperMotor.Vorwärts(550, 4, 400);
+                stepperMotor.Vorwärts(290, 4, 400);
+                PwmHelper.SetServoAngle(30);
+                Thread.Sleep(10);
                 PwmHelper.SetServoAngle(5);
                 
                 this.currentNode.setEndPoint(detectedEndPoint);
@@ -266,7 +268,7 @@ private int getBestLine()
             if (detectedAngle != -1)
             {
                 EnumLine detectedLineState = (EnumLine)await yolo.AnalyzeSituation(false);
-                Console.WriteLine($"{detectedLineState} Linie erkannt bei {detectedAngle}°\n\n");
+                Console.WriteLine($"{detectedLineState} Linie erkannt bei {detectedAngle}°\n");
                 
                 if (detectedLineState == EnumLine.Pylon || detectedLineState == EnumLine.BarrierAndPylon)
                     continue;
