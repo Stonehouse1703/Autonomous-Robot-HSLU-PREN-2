@@ -190,7 +190,7 @@ namespace Linienverfolgung
             const int minValue = 250; // maximum Speed
             const int maxValue = 2000; //minimum Speed
 
-            int Kp = 90;
+            int Kp = 80;
             int Kd = 800;
 
             //Rampe Parameter
