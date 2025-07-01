@@ -15,22 +15,19 @@ public static class Program
         
         Button button = new Button();
         Yolo yolo = new Yolo();
-        Heben heben = new Heben();
+        Heben heber = new Heben();
         
         EnumDirection direction;
         EnumEndPoint endPoint;
-        
         
         EnumLine result = (EnumLine)await yolo.AnalyzeSituation(false);
         Console.WriteLine($"Ergebnis der Analyse: {result}");
         
         InitGPIO.Initialize();
         
-        heben.HebeBisOben();
-        heben.SenkenBisUnten();
-        heben.Hindernisheben(); 
+        // Glocke auf fahrposition machen
+        heber.PrepareGlocke();
         PwmHelper.SetServoAngle(5);
-
         
         Light.LightOff();
         Console.WriteLine("Drücke den Start, falls du für die kalibration bereit bist.");

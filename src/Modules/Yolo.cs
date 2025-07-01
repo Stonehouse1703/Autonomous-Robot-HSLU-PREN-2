@@ -156,13 +156,11 @@ namespace Detection_Yolo
                     currentDistance = null;
                 }
 
-                Console.WriteLine("Gefilterte Objekte:");
-                Console.WriteLine("--------------------------------------------------");
-                Console.WriteLine("Line:" + foundLine);
-                Console.WriteLine("Pylon:" + foundPylon);
-                Console.WriteLine("Node:" + foundNode);
-                Console.WriteLine("Barrier:" + foundBarrier);
-                Console.WriteLine("--------------------------------------------------");
+                Console.WriteLine("Gefilterte Objekte: " +
+                                  $"Line: {foundLine}" +
+                                  $" | Pylon: {foundPylon}" +
+                                  $" | Node: {foundNode}" +
+                                  $" | Barrier: {foundBarrier}");
 
                 if (foundPylon)
                 {

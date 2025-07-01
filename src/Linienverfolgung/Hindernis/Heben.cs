@@ -12,13 +12,19 @@ namespace Linienverfolgung
 {
     internal class Heben
     {
-
-
+        public void PrepareGlocke()
+        {
+            Console.WriteLine("Glocke initialisieren");
+            HebeBisOben();
+            SenkenBisUnten();
+            Hindernisheben(); 
+            Console.WriteLine("Glocke initialisiert");
+        }
+        
         private readonly GpioController gpio = InitGPIO.gpio;
 
         public void HebeBisOben()
         {
-            Console.WriteLine("Heben bis Endanschlag oben...");
             gpio.Write(InitGPIO.Heben_IN2, PinValue.Low);
             gpio.Write(InitGPIO.Heben_IN1, PinValue.High);
             Thread.Sleep(50); // save EMV problems with DC_motor
@@ -28,17 +34,14 @@ namespace Linienverfolgung
                 // warte bis Endschalter oben erreicht oder 5s Timeout
                 Thread.Sleep(5);
             }
-                Console.WriteLine("oben");
             gpio.Write(InitGPIO.Heben_IN1, PinValue.Low);
         }
         public void Hindernisheben()
         {
-            Console.WriteLine("Heben kurz oben...");
             gpio.Write(InitGPIO.Heben_IN2, PinValue.Low);
             gpio.Write(InitGPIO.Heben_IN1, PinValue.High);
             Thread.Sleep(400); 
 
-            Console.WriteLine("oben");
             gpio.Write(InitGPIO.Heben_IN1, PinValue.Low);
         }
         public void SenkenBisUnten()
@@ -46,7 +49,6 @@ namespace Linienverfolgung
             StepperMotor stepperMotor = new StepperMotor();
             Hubmagnet hubmagnet = new Hubmagnet();
 
-            Console.WriteLine("Senken bis Endanschlag unten...");
             gpio.Write(InitGPIO.Heben_IN1, PinValue.Low);
             gpio.Write(InitGPIO.Heben_IN2, PinValue.High);
             Thread.Sleep(50); // save EMV problems with DC_moto
@@ -68,14 +70,12 @@ namespace Linienverfolgung
 
                     gpio.Write(InitGPIO.Heben_IN1, PinValue.Low);
                     gpio.Write(InitGPIO.Heben_IN2, PinValue.High);
-                    Console.WriteLine("Senken bis Endanschlag unten...");
                     Thread.Sleep(50); // save EMV problems with DC_moto
                     stopwatch = Stopwatch.StartNew();
                 }
                 Thread.Sleep(5);
             }
           
-            Console.WriteLine("unten");
             gpio.Write(InitGPIO.Heben_IN2, PinValue.Low);
         }
     }

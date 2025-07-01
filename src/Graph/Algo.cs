@@ -34,9 +34,7 @@ public class Algo
         Console.WriteLine("Startpunkt wird analysiert");
         await nodeAnalyser();
         visitedNodes.Add(currentNode);
-        Console.WriteLine("Startpunkt analysiert");
-        Console.WriteLine("Folgende Linien wurden aufgezeichnet:" +
-                          $"{currentNode.getAllLegalLines().Count} Linien");
+        Console.WriteLine($"Startpunkt analysiert mit {currentNode.getAllLegalLines().Count} erkannten Linien");
     }
 
     #region  Linienerkennung
@@ -70,7 +68,7 @@ public class Algo
         {
             Node nextNode = new Node();
             int selectetDegree = getBestLine();
-            Console.WriteLine("\n Die beste Linie ist: " + selectetDegree);
+            Console.WriteLine("\nDie beste Linie ist: " + selectetDegree);
             
             Line selectetLine = currentNode.getLineByKey(selectetDegree);
             if (selectetLine == null)
@@ -261,14 +259,14 @@ private int getBestLine()
     {
         NodeAnalyser nodeAnalyser = new NodeAnalyser(stepperMotor);
 
-        Console.WriteLine($"\n\n AnalyzeNode looking at degree {stepperMotor.GlobalDegrees}:");
+        Console.WriteLine($"\nAnalyzeNode looking at degree {stepperMotor.GlobalDegrees}:");
         while (!nodeAnalyser.isFinished())
         {
             int detectedAngle = nodeAnalyser.getNextLine();
             if (detectedAngle != -1)
             {
                 EnumLine detectedLineState = (EnumLine)await yolo.AnalyzeSituation(false);
-                Console.WriteLine($"{detectedLineState} Linie erkannt bei {detectedAngle}°\n");
+                Console.WriteLine($"Resultat: {detectedLineState}-Linie erkannt bei {detectedAngle}°\n");
                 
                 if (detectedLineState == EnumLine.Pylon || detectedLineState == EnumLine.BarrierAndPylon)
                     continue;

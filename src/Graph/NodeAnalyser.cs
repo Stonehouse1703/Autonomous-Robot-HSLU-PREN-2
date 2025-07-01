@@ -38,14 +38,14 @@ public class NodeAnalyser
                 // 30 Grad Kegel wo origin line ignoriert wird
                 if ( 180 - 15 < this.madeDegrees && this.madeDegrees < 180 + 15)
                 {
-                    Console.WriteLine($"Skipped origin line {this.madeDegrees}");
+                    //Skipped origin line
                     continue;
                 }
                 
                 // Add a step to be in middle of line.
                 madeDegrees += steppermotor.TurnSmall();
                 lastdetectedLineDegrees = madeDegrees;
-                Console.WriteLine($"\n\nNodeAnalyzer: Line detected at {steppermotor.GlobalDegrees}");
+                Console.WriteLine($"NodeAnalyzer: Line detected at {steppermotor.GlobalDegrees}");
                 return (int)steppermotor.GlobalDegrees;
             }
         }
