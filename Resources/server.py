@@ -71,7 +71,9 @@ def run_detection(model_instance):
                 "y2": float(box.xyxy[0][3])
             })
 
-        #save_image(frame, detection=True)
+        frame = np.array(image)
+        save_image(frame, detection=True)
+        
         PrintResults(object_list)
         return jsonify({"data": {"objects": object_list}})
     except Exception as e:

@@ -105,7 +105,16 @@ namespace Detection_Yolo
                     };
                 }
 
-                var lines = detectedObjects.Where(o => o.Label == "Line").OrderBy(o => o.Y2).ToList();
+                int imageHeight = 1080;  // Beispielwert, passe ggf. an
+                int imagewidth = 1920;
+                float thresholdY = imageHeight * 0.75f;  // unteres Viertel beginnt hier
+                float middleXimage = imagewidth / 2f;
+                
+                var lines = detectedObjects
+                    .Where(o => o.Label == "Line")
+                    .Where(o => o.Y2 >= thresholdY)
+                    .ToList();
+                
                 if (!lines.Any())
                 {
                     Console.WriteLine("Keine Linien erkannt.");
@@ -113,7 +122,10 @@ namespace Detection_Yolo
                     return EnumLine.Unknown;
                 }
 
-                var bottomLine = lines.Last();
+                var bottomLine = lines
+                    .OrderBy(line => Math.Abs(((line.X1 + line.X2) / 2f) - middleXimage))
+                    .FirstOrDefault();
+                
                 float middleX = (bottomLine.X1 + bottomLine.X2) / 2;
                 float tolerance = 800 * 0.9f;
 
