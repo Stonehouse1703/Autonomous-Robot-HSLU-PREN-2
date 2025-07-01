@@ -81,7 +81,6 @@ public class NodeAnalyser
 
     public bool stillSameLine()
     {
-        Console.WriteLine("jo da inne!!!!!!!");
         return (madeDegrees - 15) < lastdetectedLineDegreesRight
                             && lastdetectedLineDegreesRight < madeDegrees + 15;
     }

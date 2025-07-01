@@ -73,7 +73,7 @@ namespace Linienverfolgung
             else
             {
                 direction = PinValue.Low;
-                this.globalDegrees = (globalDegrees - psteps * degreePerStep) % 360;
+                this.globalDegrees = (globalDegrees - psteps * degreePerStep + 360) % 360;
             }
             
             var steps = setSteps(psteps, resolution);
