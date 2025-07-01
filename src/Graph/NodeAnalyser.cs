@@ -8,6 +8,7 @@ public class NodeAnalyser
     private I2c i2c;
     private double lastdetectedLineDegrees = -99;
     private double madeDegrees;
+    private int steps = 4;
 
     private enum BH1750Pos
     {
@@ -30,9 +31,12 @@ public class NodeAnalyser
     // Gibt den nächsten Winkel zurück, an dem eine Linie erkannt wurde – oder -1, wenn keine mehr.
     public int getNextLine()
     {
+        
+        madeDegrees += steppermotor.TurnSmall(20, true);
+        
         while (madeDegrees <= 360)
         {
-            madeDegrees += steppermotor.TurnSmall();
+            madeDegrees += steppermotor.TurnSmall(30, true);
             if (lineDetected())
             {
                 // 30 Grad Kegel wo origin line ignoriert wird
@@ -41,6 +45,22 @@ public class NodeAnalyser
                     //Skipped origin line
                     continue;
                 }
+
+                while (lineDetected())
+                {
+                    madeDegrees += steppermotor.TurnSmall(steps, true);
+                }
+                
+                var count = 0;
+                madeDegrees -= steppermotor.TurnSmall(steps, false);
+                count++;
+                while (lineDetected())
+                {
+                    madeDegrees -= steppermotor.TurnSmall(steps, false);
+                    count++;
+                }
+
+                madeDegrees += steppermotor.TurnSmall(steps * (count / 2), true);
                 
                 // Add a step to be in middle of line.
                 madeDegrees += steppermotor.TurnSmall();
@@ -57,12 +77,9 @@ public class NodeAnalyser
         i2c.ChooseChannel((byte)BH1750Pos.Front);
         //i2c.WriteBh1750(0x1, 1); // Power ON ist glaubs nicht nötig
         i2c.WriteBh1750(0x23, 20);
-
-        var stillSameLine = (madeDegrees - 15) < lastdetectedLineDegrees
-                            && lastdetectedLineDegrees < madeDegrees + 15;
         
         // only detect line if it is not the same as last detected
-        return i2c.ReadBH1750() > i2c.Führgrösse && !stillSameLine;
+        return i2c.ReadBH1750() > i2c.Führgrösse;
     }
     public bool isFinished()
     {

@@ -55,7 +55,11 @@ namespace Linienverfolgung
 
         public double TurnSmall(bool toRight = true)
         {
-            var psteps = 5;
+            return TurnSmall(5, toRight);
+        }
+
+        public double TurnSmall(int psteps, bool toRight = true)
+        {
             var resolution = 4;
             var top_speed = 400;
             double degreePerStep = 0.439;
