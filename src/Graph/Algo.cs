@@ -16,12 +16,27 @@ public class Algo
     private List<Node> visitedNodes = new List<Node>();
     private StepperMotor stepperMotor = new StepperMotor();
     private I2c i2c;
+    private double startDegree;
+    private int toleranzeDegree = 20;
     
     public Algo(EnumDirection direction, EnumEndPoint endPoint)
     {
         this.direction = direction;
         this.endPoint = endPoint;
         this.i2c = I2c.Instance;
+        
+        if (direction == EnumDirection.middle)
+        {
+            this.startDegree = (0 - toleranzeDegree + 360) % 360; 
+        }
+        else if (direction == EnumDirection.right)
+        {
+            this.startDegree = (45 - toleranzeDegree + 360) % 360;
+        }
+        else if (direction == EnumDirection.left)
+        {
+            this.startDegree = (315 - toleranzeDegree + 360) % 360;
+        }
     }
 
     public async Task init()
@@ -104,7 +119,6 @@ public class Algo
             
             Console.WriteLine("Färt biz vorwärts (weil sonst direkt wieder ein Punkt erkannt wird)");
             stepperMotor.Vorwärts(120, 4, 400);
-            
             
             Console.WriteLine($"Fahre Linie mit {stepperMotor.GlobalDegrees} grad entlang\n");
             ManagerLineHind.start();
@@ -225,7 +239,7 @@ public class Algo
 
     private async Task nodeAnalyser()
     {
-        NodeAnalyser nodeAnalyser = new NodeAnalyser(stepperMotor);
+        NodeAnalyser nodeAnalyser = new NodeAnalyser(stepperMotor, startDegree);
 
         Console.WriteLine($"\n--------------Node----------------");
         Console.WriteLine($"AnalyzeNode looking at degree {stepperMotor.GlobalDegrees}:\n");
@@ -236,13 +250,24 @@ public class Algo
             {
                 EnumLine detectedLineState = (EnumLine)await yolo.AnalyzeSituation(false);
                 Console.WriteLine($"Resultat: {detectedLineState}-Linie erkannt bei {detectedAngle}°\n");
-                
+
                 if (detectedLineState == EnumLine.Pylon || detectedLineState == EnumLine.BarrierAndPylon)
                     continue;
-                
+
                 Line line = new Line(detectedLineState, currentNode.getId());
-                currentNode.addLine(detectedAngle , line);
+                currentNode.addLine(detectedAngle, line);
+
+                // 🔍 Prüfe, ob Linie im Toleranzbereich zum Zielwinkel liegt
+                double diffToStart = Math.Abs(detectedAngle - startDegree);
+                diffToStart = Math.Min(diffToStart, 360 - diffToStart);
+
+                if (diffToStart <= toleranzeDegree)
+                {
+                    Console.WriteLine($"Linie im Toleranzbereich ({toleranzeDegree}°) gefunden → Abbruch der Analyse");
+                    return; // ⛔ sofort Methode verlassen
+                }
             }
+
         }
         Console.WriteLine($"--------------Node Analzed-----------");
     }

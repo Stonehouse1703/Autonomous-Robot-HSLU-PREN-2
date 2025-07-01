@@ -9,6 +9,8 @@ public class NodeAnalyser
     private double lastdetectedLineDegreesRight = -99;
     private double madeDegrees;
     private int steps = 4;
+    double StartDegree;
+    double cameFromDegree;
 
     private enum BH1750Pos
     {
@@ -20,14 +22,18 @@ public class NodeAnalyser
     {
         Front, RightUp, RightDown, ControlRight, Center, ControlLeft, LeftDown, LeftUp
     }
-    public NodeAnalyser(StepperMotor stepperMotor)
+    public NodeAnalyser(StepperMotor stepperMotor, double StartDegree)
     {
         if (360 % ROTATION_STEP != 0)
             throw new Exception("Rotation step must divide 360 exactly");
 
         steppermotor = stepperMotor;
         this.i2c = I2c.Instance;
+        this.cameFromDegree = ((stepperMotor.GlobalDegrees - 180 + 360) % 360);
+        this.StartDegree = StartDegree;
+        steppermotor.TurnToDegree(StartDegree);
     }
+    
     // Gibt den nächsten Winkel zurück, an dem eine Linie erkannt wurde – oder -1, wenn keine mehr.
     public int getNextLine()
     {
@@ -37,8 +43,9 @@ public class NodeAnalyser
             if (lineDetected() && !stillSameLine())
             {
                 // 30 Grad Kegel wo origin line ignoriert wird
-                if ( 180 - 15 < this.madeDegrees && this.madeDegrees < 180 + 15)
+                if ( cameFromDegree - 15 < steppermotor.GlobalDegrees && steppermotor.GlobalDegrees < cameFromDegree + 15)
                 {
+                    Console.WriteLine("Das ist die Linien von hinten, diese wird übersprungen!!!!");
                     //Skipped origin line
                     continue;
                 }

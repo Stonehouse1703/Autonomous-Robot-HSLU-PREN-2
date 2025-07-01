@@ -20,6 +20,7 @@ namespace Linienverfolgung
         const double raddurchmesser_cm = 4.9;
         const int schritteProUmdrehung = 200;
         private double globalDegrees = 0;
+        const double degreePerStep = 0.439;
         
         public double GlobalDegrees => Math.Round(globalDegrees,2);
         
@@ -53,6 +54,22 @@ namespace Linienverfolgung
             setSteps(0, 1);
         }
 
+        public double TurnToDegree(double targetDegree)
+        {
+            double currentDegree = globalDegrees;
+            double diff = (targetDegree - currentDegree + 360) % 360;
+
+            // Prüfe, ob nach rechts (diff <= 180) oder links drehen (360 - diff)
+            bool turnRight = diff <= 180;
+            double rotationAngle = turnRight ? diff : 360 - diff;
+
+            int steps = (int)Math.Round(rotationAngle / degreePerStep);
+
+            // Drehe mit TurnSmall
+            return TurnSmall(steps, turnRight);
+        }
+
+
         public double TurnSmall(bool toRight = true)
         {
             return TurnSmall(5, toRight);
@@ -62,7 +79,7 @@ namespace Linienverfolgung
         {
             var resolution = 4;
             var top_speed = 400;
-            double degreePerStep = 0.439;
+            
 
             PinValue direction;
             if (toRight)
@@ -191,17 +208,17 @@ namespace Linienverfolgung
         public void TurnUntilLineDetected(bool direction)
         {
             /* Turn until Front sensor is detected
-             * 
+             *
              * Parameter:
              *  bool direction: 1 turns to right, 0 turns to left
              * */
             int sensorValue;
             int state = 0;
             /*Front Sensor start to measure*/
-            i2c.ChooseChannel((byte)BH1750Pos.Front); 
+            i2c.ChooseChannel((byte)BH1750Pos.Front);
             i2c.WriteBh1750(0x13, 20);
 
-            if (direction)            
+            if (direction)
             {
                 gpio.Write(InitGPIO.DIR_L, PinValue.High);
                 gpio.Write(InitGPIO.DIR_R, PinValue.High);
@@ -216,15 +233,17 @@ namespace Linienverfolgung
             {
                 i2c.ChooseChannel((byte)BH1750Pos.Front);
                 sensorValue = i2c.ReadBH1750();
-                if(sensorValue < i2c.Regelgrösse && state == 0)
+                if (sensorValue < i2c.Regelgrösse && state == 0)
                 {
                     /*Sensor befindet sich neben der Linie*/
                     state = 1;
-                }else if(sensorValue > i2c.Regelgrösse && state == 1)
+                }
+                else if (sensorValue > i2c.Regelgrösse && state == 1)
                 {
                     /*Sensor befindet sich wieder auf der Linie*/
                     break;
                 }
+
                 gpio.Write(InitGPIO.Step_L, PinValue.High);
                 gpio.Write(InitGPIO.Step_R, PinValue.High);
                 DelayMicroseconds(800);
@@ -233,6 +252,7 @@ namespace Linienverfolgung
                 DelayMicroseconds(800);
 
             }
+
             i2c.ChooseChannel((byte)BH1750Pos.Front); // Alle Helligkeitssensoren auswählen
             i2c.WriteBh1750(0x0, 1); // Schaltet alle Sensoren in den PowerDown modus
 
