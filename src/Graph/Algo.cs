@@ -67,7 +67,7 @@ public class Algo
         while (true)
         {
             Node nextNode = new Node();
-            int selectetDegree = getBestLine();
+            int selectetDegree = GetBestLine();
             Console.WriteLine($"Die beste Linie ist bei {selectetDegree} Grad");
             
             Line selectetLine = currentNode.getLineByKey(selectetDegree);
@@ -143,116 +143,84 @@ public class Algo
         }
     }
 
-private int getBestLine()
-{
-    if (currentNode == null)
-        throw new InvalidOperationException("Current node is not initialized.");
-
-    Dictionary<int, Line> lines = currentNode.getAllLegalLines();
-
-    if (lines.Count == 0)
-        throw new InvalidOperationException("No lines available");
-
-    if (lines.Count == 1)
+    private int GetBestLine()
     {
-        int degreeLine = lines.Keys.First();
-        Line onlyLine = lines.First().Value;
+        if (currentNode == null)
+            throw new InvalidOperationException("Current node is not initialized.");
 
-        Node nextNode = getNodeById(onlyLine.getEndPoint());
+        Dictionary<int, Line> lines = currentNode.getAllLegalLines();
 
-        if (nextNode != null)
+        if (lines.Count == 0)
+            throw new InvalidOperationException("No lines available");
+
+        if (lines.Count == 1)
         {
-            Line linetoDeadEnd = nextNode.getLineByKey((degreeLine + 180) % 360);
-            if (linetoDeadEnd != null)
+            var onlyLine = lines.First();
+
+            Node nextNode = getNodeById(onlyLine.Value.getEndPoint());
+
+            if (nextNode != null)
             {
-                linetoDeadEnd.setBlocked(true);
+                Line linetoDeadEnd = nextNode.getLineByKey((onlyLine.Key + 180) % 360);
+                if (linetoDeadEnd != null)
+                {
+                    linetoDeadEnd.setBlocked(true);
+                }
             }
+
+            return onlyLine.Key;
         }
 
-        return degreeLine;
-    }
-
-    const int tolerance = 5;
-
-    int comingFrom = ((int)stepperMotor.GlobalDegrees + 180) % 360;
-
-    // Zielrichtung anhand EnumDirection
-    int targetOffset = direction switch
-    {
-        EnumDirection.right => 45,
-        EnumDirection.middle => 0,
-        EnumDirection.left => 315,
-        _ => throw new ArgumentException("Invalid direction")
-    };
-
-    int targetDegree = ((int)stepperMotor.GlobalDegrees + targetOffset) % 360;
-
-    int bestDegree = -1;
-    int smallestDiff = int.MaxValue;
-
-    // 1. Suche nach legaler Linie außer der Rücklinie und bevorzugter Richtung mit Toleranz
-    foreach (var line in lines)
-    {
-        int diffToTarget = Math.Abs(line.Key - targetDegree);
-        diffToTarget = Math.Min(diffToTarget, 360 - diffToTarget);
-
-        int diffToComingFrom = Math.Abs(line.Key - comingFrom);
-        diffToComingFrom = Math.Min(diffToComingFrom, 360 - diffToComingFrom);
-
-        // Rückrichtung überspringen vorerst
-        if (diffToComingFrom <= tolerance)
-            continue;
-
-        if (diffToTarget <= tolerance && diffToTarget < smallestDiff)
+        // Zielrichtung anhand EnumDirection
+        double targetDegree = direction switch
         {
-            smallestDiff = diffToTarget;
-            bestDegree = line.Key;
-        }
-    }
+            EnumDirection.right => 45,
+            EnumDirection.middle => 0,
+            EnumDirection.left => 315,
+            _ => throw new ArgumentException("Invalid direction")
+        };
 
-    // 2. Wenn nichts im Toleranzbereich gefunden, nimm beste Linie (außer Rücklinie)
-    if (bestDegree == -1)
-    {
+        const int tolerance = 30;
+        int bestDegree = -1;
+        double smallestDiff = double.MaxValue;
+        int comingFrom = (int)(stepperMotor.GlobalDegrees + 180) % 360;
+
+        // Suche nach Linie ausser der Rücklinie in die bevorzugte Richtung
         foreach (var line in lines)
         {
-            int diffToComingFrom = Math.Abs(line.Key - comingFrom);
+            var diffToTarget = Math.Abs(line.Key - targetDegree);
+            diffToTarget = Math.Min(diffToTarget, 360 - diffToTarget);
+
+            var diffToComingFrom = Math.Abs(line.Key - comingFrom);
             diffToComingFrom = Math.Min(diffToComingFrom, 360 - diffToComingFrom);
 
+            // Rückrichtung überspringen vorerst
             if (diffToComingFrom <= tolerance)
+            {
+                Console.WriteLine($"skip weil rücklinie: diff 180 {diffToComingFrom}");
                 continue;
-
-            int diffToTarget = Math.Abs(line.Key - targetDegree);
-            diffToTarget = Math.Min(diffToTarget, 360 - diffToTarget);
+            }
 
             if (diffToTarget < smallestDiff)
             {
+                Console.WriteLine($"new best dif tar {diffToTarget}, diff commingfrom {diffToComingFrom}");
                 smallestDiff = diffToTarget;
                 bestDegree = line.Key;
             }
         }
-    }
 
-    // 3. Wenn immer noch nichts gefunden, nimm Rückrichtung als Notlösung
-    if (bestDegree == -1)
-    {
-        foreach (var line in lines)
+        // Sollte Sackgasse sein, fahre zurück.
+        if (bestDegree < 0)
         {
-            int diffToComingFrom = Math.Abs(line.Key - comingFrom);
-            diffToComingFrom = Math.Min(diffToComingFrom, 360 - diffToComingFrom);
-
-            if (diffToComingFrom <= tolerance)
-            {
-                bestDegree = line.Key;
-                break;
-            }
+            Console.WriteLine("[Algo] Sackgasse, fahre zurück!");
+            bestDegree = comingFrom;
         }
+
+        if (bestDegree == -1)
+            throw new InvalidOperationException("No suitable direction found");
+
+        return bestDegree;
     }
-
-    if (bestDegree == -1)
-        throw new InvalidOperationException("No suitable direction found");
-
-    return bestDegree;
-}
 
 
     private async Task nodeAnalyser()
@@ -295,7 +263,7 @@ private int getBestLine()
 
     public void moveToNextPoint()
     {
-        int degree = getBestLine();
+        int degree = GetBestLine();
         int nextNodeID = currentNode.getNeighborNodeIDByLineKey(degree);
         if (nextNodeID == -1)
             throw new InvalidOperationException("No valid next node found");
