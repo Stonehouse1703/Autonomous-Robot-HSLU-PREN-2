@@ -21,7 +21,7 @@ namespace Linienverfolgung
         const int schritteProUmdrehung = 200;
         private double globalDegrees = 0;
         
-        public double GlobalDegrees => globalDegrees;
+        public double GlobalDegrees => Math.Round(globalDegrees,2);
         
         private enum BH1750Pos
         {

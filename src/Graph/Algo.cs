@@ -68,7 +68,7 @@ public class Algo
         {
             Node nextNode = new Node();
             int selectetDegree = getBestLine();
-            Console.WriteLine("\nDie beste Linie ist: " + selectetDegree);
+            Console.WriteLine($"Die beste Linie ist bei {selectetDegree} Grad");
             
             Line selectetLine = currentNode.getLineByKey(selectetDegree);
             if (selectetLine == null)
@@ -106,7 +106,7 @@ public class Algo
             stepperMotor.Vorwärts(120, 4, 400);
             
             
-            Console.WriteLine($"Fahre Linie mit {stepperMotor.GlobalDegrees} grad entlang\n\n");
+            Console.WriteLine($"Fahre Linie mit {stepperMotor.GlobalDegrees} grad entlang\n");
             ManagerLineHind.start();
             
             selectetLine.setEndPoint(nextNode.getId());
@@ -259,7 +259,8 @@ private int getBestLine()
     {
         NodeAnalyser nodeAnalyser = new NodeAnalyser(stepperMotor);
 
-        Console.WriteLine($"\nAnalyzeNode looking at degree {stepperMotor.GlobalDegrees}:");
+        Console.WriteLine($"\n--------------Node----------------");
+        Console.WriteLine($"AnalyzeNode looking at degree {stepperMotor.GlobalDegrees}:\n");
         while (!nodeAnalyser.isFinished())
         {
             int detectedAngle = nodeAnalyser.getNextLine();
@@ -275,6 +276,7 @@ private int getBestLine()
                 currentNode.addLine(detectedAngle , line);
             }
         }
+        Console.WriteLine($"--------------Node Analzed-----------");
     }
 
     #region Getter / Setter 
