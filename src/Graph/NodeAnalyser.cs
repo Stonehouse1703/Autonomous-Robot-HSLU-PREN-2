@@ -6,7 +6,7 @@ public class NodeAnalyser
     private static int tolerance = 20; 
     private StepperMotor steppermotor;
     private I2c i2c;
-    private double lastdetectedLineDegrees = -99;
+    private double lastdetectedLineDegreesRight = -99;
     private double madeDegrees;
     private int steps = 4;
 
@@ -31,13 +31,10 @@ public class NodeAnalyser
     // Gibt den nächsten Winkel zurück, an dem eine Linie erkannt wurde – oder -1, wenn keine mehr.
     public int getNextLine()
     {
-        
-        madeDegrees += steppermotor.TurnSmall(20, true);
-        
         while (madeDegrees <= 360)
         {
             madeDegrees += steppermotor.TurnSmall(30, true);
-            if (lineDetected())
+            if (lineDetected() && !stillSameLine())
             {
                 // 30 Grad Kegel wo origin line ignoriert wird
                 if ( 180 - 15 < this.madeDegrees && this.madeDegrees < 180 + 15)
@@ -50,6 +47,7 @@ public class NodeAnalyser
                 {
                     madeDegrees += steppermotor.TurnSmall(steps, true);
                 }
+                lastdetectedLineDegreesRight = madeDegrees;
                 
                 var count = 0;
                 madeDegrees -= steppermotor.TurnSmall(steps, false);
@@ -64,7 +62,6 @@ public class NodeAnalyser
                 
                 // Add a step to be in middle of line.
                 madeDegrees += steppermotor.TurnSmall();
-                lastdetectedLineDegrees = madeDegrees;
                 Console.WriteLine($"NodeAnalyzer: Line detected at {steppermotor.GlobalDegrees}");
                 return (int)steppermotor.GlobalDegrees;
             }
@@ -77,10 +74,18 @@ public class NodeAnalyser
         i2c.ChooseChannel((byte)BH1750Pos.Front);
         //i2c.WriteBh1750(0x1, 1); // Power ON ist glaubs nicht nötig
         i2c.WriteBh1750(0x23, 20);
-        
+
         // only detect line if it is not the same as last detected
         return i2c.ReadBH1750() > i2c.Führgrösse;
     }
+
+    public bool stillSameLine()
+    {
+        Console.WriteLine("jo da inne!!!!!!!");
+        return (madeDegrees - 15) < lastdetectedLineDegreesRight
+                            && lastdetectedLineDegreesRight < madeDegrees + 15;
+    }
+    
     public bool isFinished()
     {
         return madeDegrees >= 360;
