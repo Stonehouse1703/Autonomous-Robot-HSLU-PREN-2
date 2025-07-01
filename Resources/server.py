@@ -10,13 +10,19 @@ from datetime import datetime
 app = Flask(__name__)
 
 # Modelle laden
-base_path = os.path.expanduser("~/Desktop/Resources")
-model1 = YOLO(os.path.join(base_path, "object.onnx"))
-model2 = YOLO(os.path.join(base_path, "weights.pt"))
+base_path = os.path.expanduser("/home/pi/netcore/feive/Resources")
+objectModel = YOLO(os.path.join(base_path, "ObjectDetection11n.onnx"))
+nodeModel = YOLO(os.path.join(base_path, "NodeDetection11n.onnx"))
 
 # Speicherverzeichnis für Bilder
 save_dir = os.path.join(os.path.expanduser("~"), "Desktop", "camera_captures")
 os.makedirs(save_dir, exist_ok=True)
+
+def PrintResults(object_list):
+    print("-----")
+    for i, obj in enumerate(object_list, 1):
+        print(f"[{i}] {obj['label']} - Confidence: {obj['confidence']:.2%}")
+    print("-----")
 
 def save_image(image, detection=False):
     """Speichert das Bild auf dem Desktop"""
@@ -49,17 +55,10 @@ def run_detection(model_instance):
             return jsonify({"error": "Kamerabild konnte nicht aufgenommen werden"}), 500
 
         jpeg_bytes = result.stdout
-        img = Image.open(BytesIO(jpeg_bytes))
-        frame = np.array(img)
-
-        # Bild zuschneiden: nur mittlerer Bereich (40% der Breite)
-        height, width, _ = frame.shape
-        left = int(width * 0.3)
-        right = int(width * 0.7)
-        frame = frame[:, left:right]
+        image = Image.open(BytesIO(jpeg_bytes)).convert("RGB")
 
         # Bildanalyse mit YOLO
-        results = model_instance(frame, verbose=False, conf=0.2)
+        results = model_instance(image, verbose=False, conf=0.2)
 
         object_list = []
         for box in results[0].boxes:
@@ -72,7 +71,8 @@ def run_detection(model_instance):
                 "y2": float(box.xyxy[0][3])
             })
 
-        save_image(frame, detection=True)
+        #save_image(frame, detection=True)
+        PrintResults(object_list)
         return jsonify({"data": {"objects": object_list}})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -80,11 +80,12 @@ def run_detection(model_instance):
 @app.route('/detect/<model_id>', methods=['GET'])
 def detect_with_model_id(model_id):
     if model_id == "1":
-        return run_detection(model1)
+        return run_detection(objectModel)
     elif model_id == "2":
-        return run_detection(model2)
+        return run_detection(nodeModel)
     else:
         return jsonify({"error": "Ungültige Modell-ID"}), 400
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)
+
