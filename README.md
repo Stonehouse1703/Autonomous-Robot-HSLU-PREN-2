@@ -4,6 +4,9 @@ The goal was to build an autonomous robot capable of navigating a predefined roa
 
 The main focus was on **software development and integration**, combining sensor data, drive control, and artificial intelligence to achieve reliable navigation.
 
+[🎥 Watch Demo Video](images/Demo.mp4)
+
+
 ---
 
 ## 🎯 Task Description
